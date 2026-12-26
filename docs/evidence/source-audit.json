@@ -1,0 +1,135 @@
+{
+  "allSources": {
+    "admitted": false,
+    "reason": "ads:85127: unsupported document/frame exemption, no safe cross-source partition proof"
+  },
+  "mode": "audit-only-not-a-package",
+  "privacyAndVn": {
+    "admitted": false,
+    "compilerCouldEmit": true,
+    "crossSourceDuplicates": 2,
+    "reason": "candidate audit; no production admission",
+    "sources": [
+      {
+        "core": 10000,
+        "cosmetics": 0,
+        "deduplicated": 2,
+        "id": "privacy",
+        "invalid": 0,
+        "optional": 43445,
+        "parsed": 57010,
+        "read": 57835,
+        "suppressed": 3563,
+        "unsupported": 120
+      },
+      {
+        "core": 308,
+        "cosmetics": 504,
+        "deduplicated": 0,
+        "id": "vn",
+        "invalid": 0,
+        "optional": 0,
+        "parsed": 886,
+        "read": 1131,
+        "suppressed": 74,
+        "unsupported": 219
+      }
+    ]
+  },
+  "sourceResults": [
+    {
+      "id": "ads",
+      "parseCounts": {
+        "cosmetic-exception": 293,
+        "cosmetic-hide": 20849,
+        "ignored": 250,
+        "network-allow": 539,
+        "network-block": 56419,
+        "unsupported-exception:cosmetic-selector": 50,
+        "unsupported-exception:network-domain": 1,
+        "unsupported-exception:network-pattern": 3,
+        "unsupported-exception:unsupported-modifier": 211,
+        "unsupported-rule:cosmetic-domain": 323,
+        "unsupported-rule:cosmetic-procedural": 297,
+        "unsupported-rule:cosmetic-selector": 3161,
+        "unsupported-rule:network-domain": 1,
+        "unsupported-rule:network-pattern": 83,
+        "unsupported-rule:unsupported-modifier": 3268
+      },
+      "partitionResult": {
+        "admitted": false,
+        "reason": "ads:85127: unsupported document/frame exemption, no safe cross-source partition proof"
+      }
+    },
+    {
+      "id": "privacy",
+      "parseCounts": {
+        "cosmetic-hide": 2,
+        "ignored": 705,
+        "network-allow": 862,
+        "network-block": 56146,
+        "unsupported-exception:unsupported-modifier": 2,
+        "unsupported-rule:cosmetic-selector": 8,
+        "unsupported-rule:network-domain": 2,
+        "unsupported-rule:network-pattern": 99,
+        "unsupported-rule:unsupported-modifier": 9
+      },
+      "partitionResult": {
+        "admitted": false,
+        "compilerCouldEmit": true,
+        "crossSourceDuplicates": 0,
+        "reason": "candidate audit; no production admission",
+        "sources": [
+          {
+            "core": 10000,
+            "cosmetics": 2,
+            "deduplicated": 2,
+            "id": "privacy",
+            "invalid": 0,
+            "optional": 43445,
+            "parsed": 57010,
+            "read": 57835,
+            "suppressed": 3561,
+            "unsupported": 120
+          }
+        ]
+      }
+    },
+    {
+      "id": "vn",
+      "parseCounts": {
+        "cosmetic-exception": 21,
+        "cosmetic-hide": 502,
+        "ignored": 26,
+        "network-allow": 33,
+        "network-block": 330,
+        "unsupported-exception:cosmetic-selector": 3,
+        "unsupported-exception:unsupported-modifier": 25,
+        "unsupported-rule:cosmetic-procedural": 1,
+        "unsupported-rule:cosmetic-selector": 162,
+        "unsupported-rule:network-pattern": 10,
+        "unsupported-rule:unsupported-modifier": 18
+      },
+      "partitionResult": {
+        "admitted": false,
+        "compilerCouldEmit": true,
+        "crossSourceDuplicates": 0,
+        "reason": "candidate audit; no production admission",
+        "sources": [
+          {
+            "core": 363,
+            "cosmetics": 504,
+            "deduplicated": 0,
+            "id": "vn",
+            "invalid": 0,
+            "optional": 0,
+            "parsed": 886,
+            "read": 1131,
+            "suppressed": 19,
+            "unsupported": 219
+          }
+        ]
+      }
+    }
+  ]
+}

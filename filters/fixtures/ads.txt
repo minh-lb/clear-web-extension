@@ -2,3 +2,4 @@
 ||ads.example.test^
 @@||ads.example.test^*legitimate.js|$script
 example.test##.ad-slot
+@@||ads.example.*^*wildcard.js|$script,domain=example.test

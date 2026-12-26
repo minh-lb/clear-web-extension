@@ -92,3 +92,27 @@ fn unsupported_cosmetic_exception_suppresses_hides_not_network() {
     assert_eq!(out.sources[0].core.len(), 1);
     assert!(out.sources[0].cosmetics.is_empty());
 }
+#[test]
+fn generic_hide_exemption_suppresses_generic_not_specific_css() {
+    let out = compile(&[input(
+        "vn",
+        "##.generic\nexample.test##.domain-ad\n@@||example.test^$generichide\n",
+        10,
+    )])
+    .unwrap();
+    let s = &out.sources[0];
+    assert_eq!(s.cosmetics.len(), 1);
+    assert_eq!(s.cosmetics[0]["selector"], ".domain-ad");
+    assert_eq!(s.report.suppressed, 1);
+}
+#[test]
+fn unsupported_attribute_exception_cannot_intersect_compound_selector_identity() {
+    let out = compile(&[input(
+        "vn",
+        "example.test##.ad\nexample.test#@#div[id*=\"ad\"]",
+        10,
+    )])
+    .unwrap();
+    assert_eq!(out.sources[0].cosmetics.len(), 1);
+    assert_eq!(out.sources[0].report.unsupported, 1);
+}

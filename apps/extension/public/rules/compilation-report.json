@@ -2,31 +2,31 @@
   "chromeTarget": "chrome121",
   "compilerVersion": "0.1.0",
   "crossSourceDuplicates": 0,
-  "lockHash": "1a138732b1a0d409ffc1b088befbb955a5ac63f7d17d972c4552b4f68ad8b3e5",
+  "lockHash": "508b9cd082d1bab6cbfcb74cd16e4b3f10f960b4a66fe036720f1b88b336b6d3",
   "mode": "fixture",
   "schemaVersion": 1,
   "sources": [
     {
       "attribution": "Clear Web test data",
       "counts": {
-        "core": 2,
+        "core": 3,
         "cosmetics": 1,
         "deduplicated": 0,
         "diagnostics": [],
         "ignored": 1,
         "invalid": 0,
         "optional": 0,
-        "parsed": 3,
+        "parsed": 4,
         "quotaPruned": 0,
-        "read": 4,
+        "read": 5,
         "suppressed": 0,
         "unsupported": 0
       },
       "files": [
         {
-          "bytes": 680,
+          "bytes": 964,
           "path": "ads-core.json",
-          "sha256": "e4173cb3f8c29e0c2a795e26e78dd47a6543fe991ded441d5cbfc170d797d05f"
+          "sha256": "d2168381ce2d9671c38801c87b185cff0021f645f84f26590f4aead26b67e83a"
         },
         {
           "bytes": 3,
@@ -39,15 +39,15 @@
           "sha256": "074727a0625b1eb50c74a0c26ba4324ede14a28e49e89d1d1edf3a482b69036d"
         },
         {
-          "bytes": 554,
+          "bytes": 739,
           "path": "ads-mapping.json",
-          "sha256": "d0a1ea49d19efb09631d68b22cd605641a8f566013dbeb769552774b9b74b897"
+          "sha256": "752f163ba62675d5c53f6c9eb25fbeceff964a0503c2c5120ba365b00cf52b34"
         }
       ],
       "id": "ads",
       "license": "synthetic project fixture",
       "revision": "fixture-v1",
-      "sha256": "20fbb16250a28674f29a91412767faede30384cd7d54361265efc275b527f43f"
+      "sha256": "ed7621ac9a2bfa6f860ff7b24c48d461ffb27765b045440c25f25a66b898160c"
     },
     {
       "attribution": "Clear Web test data",

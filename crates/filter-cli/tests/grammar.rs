@@ -96,3 +96,17 @@ fn unsupported_exceptions_are_marked() {
         );
     }
 }
+#[test]
+fn supported_wildcard_suffix_is_allowed_only_for_exception() {
+    let Parsed::Network(r) =
+        parse("@@||ads.example.*^*wildcard.js|$script,domain=example.test").unwrap()
+    else {
+        panic!("expected supported exception")
+    };
+    assert_eq!(r["condition"]["urlFilter"], "||ads.example.*^*wildcard.js|");
+    assert_eq!(r["condition"]["initiatorDomains"], json!(["example.test"]));
+    assert!(matches!(
+        parse("||ads.example.*^").unwrap(),
+        Parsed::Unsupported { .. }
+    ));
+}

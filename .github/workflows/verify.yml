@@ -19,6 +19,14 @@ jobs:
       - run: pnpm verify
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e
+      - run: pnpm exec playwright test --config playwright.benchmark.config.ts
+      - run: python scripts/package_development.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-and-development-zip
+          path: |
+            benchmark-results
+            release-evidence
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -37,6 +45,7 @@ jobs:
         with:
           toolchain: '1.101.0'
           components: rustfmt,clippy
+      - run: python scripts/test_source_audit.py
       - run: cargo fmt --all -- --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked

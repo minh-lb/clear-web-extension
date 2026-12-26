@@ -36,5 +36,21 @@
     },
     "id": 588975452,
     "priority": 200
+  },
+  {
+    "action": {
+      "type": "allow"
+    },
+    "condition": {
+      "initiatorDomains": [
+        "example.test"
+      ],
+      "resourceTypes": [
+        "script"
+      ],
+      "urlFilter": "||ads.example.*^*wildcard.js|"
+    },
+    "id": 2130171842,
+    "priority": 200
   }
 ]

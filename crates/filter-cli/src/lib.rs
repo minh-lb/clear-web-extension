@@ -109,7 +109,7 @@ fn safe_selector(s: &str) -> bool {
     }
     count > 0
 }
-fn valid_pattern(p: &str) -> bool {
+fn valid_pattern(p: &str, allow: bool) -> bool {
     if p.is_empty()
         || p.len() > 2048
         || !p.is_ascii()
@@ -132,7 +132,9 @@ fn valid_pattern(p: &str) -> bool {
             .split(['^', '/', '*', ':', '?'])
             .next()
             .unwrap_or_default();
-        if !domain(host) || core.starts_with('*') {
+        let wildcard_host = core.split(['^', '/', ':', '?']).next().unwrap_or_default();
+        let wildcard_allow = allow && wildcard_host.strip_suffix(".*").is_some_and(domain);
+        if (!domain(host) && !wildcard_allow) || core.starts_with('*') {
             return false;
         }
     }
@@ -198,7 +200,7 @@ pub fn parse(line: &str) -> Result<Parsed, String> {
     let (pattern, options) = body
         .split_once('$')
         .map_or((body, None), |(p, o)| (p, Some(o)));
-    if !valid_pattern(pattern) {
+    if !valid_pattern(pattern, is_allow) {
         return skip("network-pattern");
     }
     let mut condition = json!({"urlFilter":pattern});

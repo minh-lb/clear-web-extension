@@ -6,3 +6,6 @@ coverage/
 playwright-report/
 test-results/
 *.zip
+benchmark-results/
+release-evidence/
+__pycache__/
