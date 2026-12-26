@@ -42,7 +42,20 @@ fn limited(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 fn write_json(base: &Path, name: &str, v: &impl serde::Serialize) -> Result<Value, String> {
-    let mut bytes = serde_json::to_vec_pretty(v).map_err(|e| e.to_string())?;
+    write_json_as(base, name, v, false)
+}
+fn write_json_as(
+    base: &Path,
+    name: &str,
+    v: &impl serde::Serialize,
+    compact: bool,
+) -> Result<Value, String> {
+    let mut bytes = if compact {
+        serde_json::to_vec(v)
+    } else {
+        serde_json::to_vec_pretty(v)
+    }
+    .map_err(|e| e.to_string())?;
     bytes.push(b'\n');
     fs::write(base.join(name), &bytes).map_err(|e| e.to_string())?;
     Ok(json!({"path":name,"sha256":digest(&bytes),"bytes":bytes.len()}))
@@ -50,7 +63,7 @@ fn write_json(base: &Path, name: &str, v: &impl serde::Serialize) -> Result<Valu
 fn run() -> Result<(), String> {
     let args: Vec<String> = env::args().skip(1).collect();
     if args.len() != 7
-        || args[0] != "compile"
+        || !matches!(args[0].as_str(), "compile" | "compile-candidate")
         || args[1] != "--lock"
         || args[3] != "--target"
         || args[4] != "chrome121"
@@ -67,8 +80,11 @@ fn run() -> Result<(), String> {
         .map_err(|e| e.to_string())?;
     let raw = limited(lock_path, 1024 * 1024)?;
     let lock: Lock = serde_json::from_slice(&raw).map_err(|e| e.to_string())?;
-    if lock.schema_version != 1 || lock.mode != "fixture" {
-        return Err("only explicitly synthetic fixture lock is admitted until production source license and compatibility checks pass".into());
+    if lock.schema_version != 1
+        || (args[0] == "compile" && lock.mode != "fixture")
+        || (args[0] == "compile-candidate" && lock.mode != "local-candidate")
+    {
+        return Err("only fixture or explicitly local candidate locks are admitted by their respective commands; production locks are prohibited".into());
     }
     let mut inputs = Vec::new();
     for s in &lock.sources {
@@ -106,6 +122,8 @@ fn run() -> Result<(), String> {
     let result = (|| {
         let mut resources = Vec::new();
         let mut reports = Vec::new();
+        let mut registry = Vec::new();
+        let compact = lock.mode == "local-candidate";
         for s in &compiled.sources {
             let core = format!("{}-core.json", s.id);
             let optional = format!("{}-optional.json", s.id);
@@ -120,12 +138,12 @@ fn run() -> Result<(), String> {
                 .filter_map(|r| r["condition"]["urlFilter"].as_str())
                 .collect();
             let files = vec![
-                write_json(&tmp, &core, &s.core)?,
-                write_json(&tmp, &optional, &s.optional)?,
-                write_json(&tmp, &css, &s.cosmetics)?,
-                write_json(&tmp, &document, &document_patterns)?,
-                write_json(&tmp, &guards, &s.cosmetic_guards)?,
-                write_json(&tmp, &map, &s.mapping)?,
+                write_json_as(&tmp, &core, &s.core, compact)?,
+                write_json_as(&tmp, &optional, &s.optional, compact)?,
+                write_json_as(&tmp, &css, &s.cosmetics, compact)?,
+                write_json_as(&tmp, &document, &document_patterns, compact)?,
+                write_json_as(&tmp, &guards, &s.cosmetic_guards, compact)?,
+                write_json_as(&tmp, &map, &s.mapping, compact)?,
             ];
             resources.push(json!({"id":format!("{}-core",s.id),"enabled":true,"path":core}));
             if !s.optional.is_empty() {
@@ -139,8 +157,14 @@ fn run() -> Result<(), String> {
                 .find(|l| l.id == s.id)
                 .map(|l| &l.attribution)
                 .ok_or("source metadata missing")?;
+            registry.push(json!({"id":s.id,"revision":s.revision,"core":s.report.core,"optional":s.report.optional,"cosmetics":s.report.cosmetics,"unsupported":s.report.unsupported,"suppressed":s.report.suppressed}));
             reports.push(json!({"id":s.id,"revision":s.revision,"license":s.license,"attribution":attribution,"sha256":s.sha256,"counts":s.report,"files":files}));
         }
+        write_json(
+            &tmp,
+            "source-registry.json",
+            &json!({"schemaVersion":1,"mode":lock.mode,"sources":registry}),
+        )?;
         write_json(
             &tmp,
             "manifest-fragment.json",

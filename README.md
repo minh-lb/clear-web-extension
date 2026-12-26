@@ -19,7 +19,13 @@ Rust compiler tests (Rust 1.101.0 with fmt/clippy):
     cargo clippy --locked --all-targets -- -D warnings
     cargo run --locked --bin filter-cli -- compile --lock filters/fixtures.lock --target chrome121 --out generated
 
-The generated directory must not already exist. The input lock only admits synthetic fixtures. Actual candidate sources are audited separately; do not replace fixture files by hand.
+The generated directory must not already exist. The normal compile command only admits synthetic fixtures; do not replace fixture files by hand.
+
+## Build a local candidate with real pinned lists
+
+    python scripts/build_local_candidate.py --out /tmp/clearweb-candidate
+
+With Git, Python 3.10+, Rust and the Node/pnpm versions above installed, this verifies and compiles the pinned EasyList, EasyPrivacy and ABPVN inputs into a separate local package. Load the `/tmp/clearweb-candidate/extension` folder. Choose a new output path outside the repository. **For local verification only**, not a release/distribution. See [local candidate instructions and limitations](docs/25-local-candidate-build.md).
 
 ## Browser verification and development ZIP
 

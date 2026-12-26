@@ -1,5 +1,6 @@
 import {useEffect,useState,useRef} from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
+import {SOURCE_MODE,SOURCE_REGISTRY} from '../lib/static-groups';
 import {canonicalHost,readSettings,type Request,type Language,type SourceId} from '../lib/contracts';
 import {classifyTab,locale,siteScope,summary,type RuntimeStatus,type TabSite} from './model';
 import {en,vi,type Key} from './messages';
@@ -15,7 +16,7 @@ function Switch({label,checked,disabled,onChange}:{label:string;checked:boolean;
 function validateStatus(value:unknown):RuntimeStatus{
  if(!value||typeof value!=='object')throw Error('invalid_status');
  const v=value as RuntimeStatus;
- if(!v.actual||!Array.isArray(v.actual.controls)||!Array.isArray(v.actual.enabledRulesets)||!v.actual.enabledRulesets.every(x=>typeof x==='string')||typeof v.matching!=='boolean'||v.sourceMode!=='synthetic-fixture'||!['partial','paused','enabled'].includes(v.effectiveMode))throw Error('invalid_status');
+ if(!v.actual||!Array.isArray(v.actual.controls)||!Array.isArray(v.actual.enabledRulesets)||!v.actual.enabledRulesets.every(x=>typeof x==='string')||typeof v.matching!=='boolean'||v.sourceMode!==SOURCE_MODE||!['partial','paused','enabled'].includes(v.effectiveMode))throw Error('invalid_status');
  return {...v,settings:readSettings(v.settings)};
 }
 export function App({popup}:{popup:boolean}){
@@ -68,6 +69,8 @@ export function App({popup}:{popup:boolean}){
  const scope=setting&&site.supported?siteScope(setting,site.host):undefined;
  const result=status?summary(status,site):undefined;
  const disabled=busy||!status;
+ const candidate=SOURCE_MODE==='local-candidate';
+ const sourceName=(id:SourceId)=>candidate?({ads:'EasyList',privacy:'EasyPrivacy',vn:'ABPVN'}[id]):text(id);
  const global=setting?.protectionMode==='enabled';
  async function addSite(e:Event){
    e.preventDefault();
@@ -82,13 +85,13 @@ export function App({popup}:{popup:boolean}){
  }
  return <main class={popup?'popup-shell':'options-shell'}>
    <header class="header"><div class="brand"><span class="logo"><SymbolIcon/></span><div><h1>{text('title')}</h1><p>{text('subtitle')}</p></div></div>{popup&&<button class="secondary" onClick={()=>openOptions()}>{text('settings')}</button>}</header>
-   <p class="dev-notice">{text('development')}</p>
+   <p class="dev-notice">{text(candidate?'candidateNotice':'development')}</p>
    {busy&&<p class="live" role="status">{text(status?'applying':'loading')}</p>}
    {error&&<div class="error" role="alert"><span>{text(error)}</span> <button onClick={()=>void load()} disabled={busy}>{text('retry')}</button></div>}
    {!status&&!busy&&!error&&<p class="live" role="status">{text('loading')}</p>}
    {status&&setting&&<>
      {popup?<Card>
-       <div class="site-head"><span class="host" title={site.supported?site.host:undefined}>{site.supported?site.host:text(site.reason==='permission'?'permission':'unsupported')}</span><span class={'badge '+result?.state}>{text(result?.state==='partial'?(status.missingExpansion?.length&&status.documentMode!=='partial'?'coveragePartial':'partial'):result?.state==='unsupported'?'unsupported':scope?.allowlisted?'siteAllowed':result?.state==='paused'?'paused':status.sourceDocumentExempt?'sourceDocumentExempt':'active')}</span></div>
+       <div class="site-head"><span class="host" title={site.supported?site.host:undefined}>{site.supported?site.host:text(site.reason==='permission'?'permission':'unsupported')}</span><span class={'badge '+result?.state}>{text(result?.state==='partial'?(status.missingExpansion?.length&&status.documentMode!=='partial'?'coveragePartial':'partial'):result?.state==='unsupported'?'unsupported':scope?.allowlisted?'siteAllowed':result?.state==='paused'?'paused':status.sourceDocumentExempt?'sourceDocumentExempt':candidate?'candidateActive':'active')}</span></div>
        {site.supported&&scope?<><Switch label={text('site')} checked={!scope.allowlisted} disabled={disabled||scope.inherited} onChange={checked=>void change({type:'SET_SITE_ALLOWLIST',hostname:site.host,value:!checked,includeSubdomains:scope.exact?.includeSubdomains??false,tabId})}/>{scope.inherited&&<p class="muted">{text('inherited')}</p>}</>:<p class="muted">{text('unsupportedHost')}</p>}
        <button class="primary wide" disabled={disabled} onClick={()=>void change({type:'SET_GLOBAL_MODE',mode:global?'paused':'enabled'})}>{text(global?'pause':'resume')}</button>
        {status.sourceDocumentExempt&&<p class="muted">{text('sourceDocumentNote')}</p>}<p class="muted">{text('reloadNotice')}</p>{reload&&tabId!==undefined&&<button class="secondary wide" onClick={()=>void reloadTab()}>{text('reload')}</button>}
@@ -99,17 +102,17 @@ export function App({popup}:{popup:boolean}){
        <Switch label={text('advanced')} checked={setting.advancedFilteringEnabled} disabled={disabled} onChange={enabled=>void change({type:'SET_ADVANCED',enabled})}/><p class="muted">{text('advancedNote')}</p>
        <p class="muted">{text('theme')} · {text('reloadNotice')}</p>
      </Card>}
-     {popup?<Card><h2>{text('sources')}</h2><div class="metric"><strong>{result?.activeSources??0}/3</strong><span>{text('activeSources')}</span></div><p class="muted">{text('version')}: fixture-v1</p><div class="actions"><button class="secondary" onClick={()=>openOptions('filters')}>{text('manage')}</button><button class="secondary" onClick={()=>openOptions('diagnostics')}>{text('troubleshoot')}</button></div></Card>:<>
+     {popup?<Card><h2>{text('sources')}</h2><div class="metric"><strong>{result?.activeSources??0}/3</strong><span>{text(candidate?'candidateSources':'activeSources')}</span></div><p class="muted">{text('version')}: {candidate?'Pinned local candidate':'fixture-v1'}</p><div class="actions"><button class="secondary" onClick={()=>openOptions('filters')}>{text('manage')}</button><button class="secondary" onClick={()=>openOptions('diagnostics')}>{text('troubleshoot')}</button></div></Card>:<>
        <Card id="sites"><h2>{text('allowlist')}</h2><form onSubmit={e=>void addSite(e)}><label class="field">{text('host')}<input value={hostname} placeholder="example.com" onInput={e=>setHostname(e.currentTarget.value)} required disabled={disabled}/></label><label class="inline"><input type="checkbox" checked={suffix} onChange={e=>setSuffix(e.currentTarget.checked)} disabled={disabled}/>{text('subdomains')}</label><button class="primary" disabled={disabled} type="submit">{text('add')}</button></form>
          <label class="field">{text('search')}<input value={query} onInput={e=>setQuery(e.currentTarget.value)} placeholder="example.com"/></label>
          <ul class="site-list">{setting.sites.filter(s=>s.hostname.includes(query.toLowerCase())).map(s=><li key={s.hostname}><div><strong class="host" title={s.hostname}>{s.hostname}</strong><small>{text(s.includeSubdomains?'subdomains':'exact')}</small></div><label><input type="checkbox" aria-label={text('subdomains')+' '+s.hostname} checked={s.includeSubdomains} disabled={disabled} onChange={e=>void change({type:'SET_SITE_ALLOWLIST',hostname:s.hostname,value:true,includeSubdomains:e.currentTarget.checked})}/></label><button class="secondary" aria-label={text('remove')+' '+s.hostname} disabled={disabled} onClick={()=>void change({type:'SET_SITE_ALLOWLIST',hostname:s.hostname,value:false,includeSubdomains:s.includeSubdomains})}>{text('remove')}</button></li>)}</ul>
          {!setting.sites.length&&<p class="muted">{text('empty')}</p>}
        </Card>
-       <Card id="filters"><h2>{text('sources')}</h2>{setting.sources.map(s=><div class="source" key={s.id}><Switch label={text(s.id as SourceId)} checked={s.enabled} disabled={disabled} onChange={enabled=>void change({type:'SET_SOURCE_ENABLED',sourceId:s.id,enabled})}/><small>{text('fixture')} · fixture-v1 · {status.actual.enabledRulesets.includes(s.id+'-core')?text('on'):text('off')}{status.missingExpansion?.includes(s.id+'-optional')?' · '+text('expansionUnavailable'):status.actual.enabledRulesets.includes(s.id+'-optional')?' · '+text('expansion')+': '+text('on'):''}</small></div>)}</Card>
+       <Card id="filters"><h2>{text('sources')}</h2>{setting.sources.map(s=><div class="source" key={s.id}><Switch label={sourceName(s.id as SourceId)} checked={s.enabled} disabled={disabled} onChange={enabled=>void change({type:'SET_SOURCE_ENABLED',sourceId:s.id,enabled})}/><small>{candidate?text('candidateList'):text('fixture')} · {SOURCE_REGISTRY.find(r=>r.id===s.id)?.revision.slice(0,12)} · {status.actual.enabledRulesets.includes(s.id+'-core')?text('on'):text('off')}{status.missingExpansion?.includes(s.id+'-optional')?' · '+text('expansionUnavailable'):status.actual.enabledRulesets.includes(s.id+'-optional')?' · '+text('expansion')+': '+text('on'):''}</small></div>)}</Card>
        <Card id="supplemental"><h2>{text('supplemental')}</h2><p class="muted">{text('supplementalNotice')}</p><Switch label={text('supplemental')} checked={setting.supplemental.enabled} disabled={disabled} onChange={enabled=>void change({type:'SET_SUPPLEMENTAL_ENABLED',enabled})}/><p role="status">{text(setting.supplemental.status==='ready'?'sourceReady':setting.supplemental.status==='stale'?'sourceStale':setting.supplemental.status==='error'?'sourceFailed':'notDownloaded')} · {setting.supplemental.rules.length}</p>{setting.supplemental.lastSuccessAt&&<small>{text('lastUpdated')}: {setting.supplemental.lastSuccessAt}</small>}<button class="secondary" disabled={disabled||!setting.supplemental.enabled} onClick={()=>void change({type:'REFRESH_SUPPLEMENTAL'})}>{text('refreshSource')}</button></Card>
        <CustomEditor rules={setting.customRules} text={text} disabled={disabled} add={draft=>change({type:'ADD_CUSTOM_RULE',draft})} remove={id=>change({type:'REMOVE_CUSTOM_RULE',id})}/>
-       <Card id="diagnostics"><h2>{text('diagnostics')}</h2><p role="status" class={status.matching?'good':'error'}>{text(status.matching?'match':status.missingExpansion?.length&&status.documentMode!=='partial'?'coveragePartial':'mismatch')}</p><p class="muted">{text('counter')}</p><p>{text('advancedWarnings')}: {status.advancedWarningCount??0}</p><button class="secondary" disabled={disabled} onClick={async()=>{try{await chrome.runtime.sendMessage({type:'CLEAR_DIAGNOSTICS'});await load();}catch{setError('error');}}}>{text('clearWarnings')}</button><p class="muted">{text('activeSources')}: {status.actual.enabledRulesets.filter(id=>id.endsWith('-core')).length} / 3</p><button class="secondary" onClick={exportDiagnostics}>{text('export')}</button></Card>
-       <Card id="about"><h2>{text('about')}</h2><p>{text('version')}: {chrome.runtime.getManifest().version}</p><p>{text('privacyNote')}</p><p>{text('licenses')}</p><p>{text('permissionNote')}</p></Card>
+       <Card id="diagnostics"><h2>{text('diagnostics')}</h2><p role="status" class={status.matching?'good':'error'}>{text(status.matching?'match':status.missingExpansion?.length&&status.documentMode!=='partial'?'coveragePartial':'mismatch')}</p><p class="muted">{text('counter')}</p><p>{text('advancedWarnings')}: {status.advancedWarningCount??0}</p><button class="secondary" disabled={disabled} onClick={async()=>{try{await chrome.runtime.sendMessage({type:'CLEAR_DIAGNOSTICS'});await load();}catch{setError('error');}}}>{text('clearWarnings')}</button><p class="muted">{text(candidate?'candidateSources':'activeSources')}: {status.actual.enabledRulesets.filter(id=>id.endsWith('-core')).length} / 3</p><button class="secondary" onClick={exportDiagnostics}>{text('export')}</button></Card>
+       <Card id="about"><h2>{text('about')}</h2><p>{text('version')}: {chrome.runtime.getManifest().version}</p><p>{text('privacyNote')}</p><p>{text(candidate?'candidateLicenses':'licenses')}</p><p>{text('permissionNote')}</p></Card>
      </>}
    </>}
  </main>;

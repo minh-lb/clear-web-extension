@@ -9,7 +9,8 @@ type SelectorPolicy={selectors:string[];partial:boolean};
 type Bucket={generic:CosmeticRule[];indexed:Map<string,CosmeticRule[]>;partial:boolean};
 function validDomains(value:unknown):value is string[]{
  if(!Array.isArray(value)||value.length>500)return false;
- return value.every(v=>typeof v==='string'&&(()=>{try{return canonicalHost(v)===v;}catch{return false;}})());
+ // Source scopes use the compiler's DNS syntax, not the stricter user-site policy.
+ return value.every(v=>typeof v==='string'&&v.length<=253&&v.includes('.')&&v.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)));
 }
 function readRule(value:unknown):CosmeticRule|undefined{
  if(!value||typeof value!=='object')return;
@@ -40,7 +41,7 @@ export class CosmeticIndex{
    const host=canonicalHost(hostname);
    const key=JSON.stringify([revision,host,[...enabled].sort(),mask.generic,mask.specific]);
    const cached=this.cache.get(key);if(cached){this.cache.delete(key);this.cache.set(key,cached);return cached;}
-   const hide=new Set<string>(),except=new Set<string>();let partial=false;
+   const hide=new Set<string>(),specific=new Set<string>(),except=new Set<string>();let partial=false;
    const labels=host.split('.');
    for(const id of enabled){
      const bucket=this.buckets.get(id);
@@ -50,11 +51,12 @@ export class CosmeticIndex{
      for(const rule of rules){
        if(rule.excludedDomains.some(domain=>within(host,domain)))continue;
        if(!rule.exception&&(rule.domains.length?mask.specific:mask.generic))continue;
-       (rule.exception?except:hide).add(rule.selector);
+       if(rule.exception)except.add(rule.selector);
+       else{hide.add(rule.selector);if(rule.domains.length)specific.add(rule.selector);}
      }
    }
    // If any enabled source is untrusted, an exception may be missing across sources.
-   const selectors=partial?[]:[...hide].filter(s=>!except.has(s)).sort();
+   const selectors=partial?[]:[...hide].filter(s=>!except.has(s)).sort((a,b)=>Number(specific.has(b))-Number(specific.has(a))||(a<b?-1:a>b?1:0));
    const rendered=buildCss(selectors,()=>true);
    const result={selectors:selectors.slice(0,rendered.count),partial:partial||rendered.partial};
    this.cache.set(key,result);if(this.cache.size>100)this.cache.delete(this.cache.keys().next().value!);
