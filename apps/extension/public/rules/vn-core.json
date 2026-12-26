@@ -1,0 +1,27 @@
+[
+  {
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "resourceTypes": [
+        "font",
+        "image",
+        "media",
+        "object",
+        "other",
+        "ping",
+        "script",
+        "stylesheet",
+        "sub_frame",
+        "webbundle",
+        "websocket",
+        "webtransport",
+        "xmlhttprequest"
+      ],
+      "urlFilter": "||quangcao.example.test^"
+    },
+    "id": 119658915,
+    "priority": 100
+  }
+]

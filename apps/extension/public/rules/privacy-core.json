@@ -1,0 +1,15 @@
+[
+  {
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "resourceTypes": [
+        "xmlhttprequest"
+      ],
+      "urlFilter": "||tracker.example.test^"
+    },
+    "id": 1123514911,
+    "priority": 100
+  }
+]
