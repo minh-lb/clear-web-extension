@@ -2,7 +2,7 @@
   "chromeTarget": "chrome121",
   "compilerVersion": "0.1.0",
   "crossSourceDuplicates": 0,
-  "lockHash": "f6040766482ef350795f9c05b9311fd0eabd9831500232d1a65e74dfaa5115d2",
+  "lockHash": "df3e752a91e6b305b7b337b0bc89ea6724951863b9405308727d00dcb607ee06",
   "mode": "fixture",
   "schemaVersion": 1,
   "sources": [
@@ -10,17 +10,22 @@
       "attribution": "Clear Web test data",
       "counts": {
         "core": 6,
-        "cosmetics": 1,
+        "cosmetics": 3,
         "deduplicated": 0,
-        "diagnostics": [],
+        "diagnostics": [
+          {
+            "line": 12,
+            "reason": "unsupported-modifier"
+          }
+        ],
         "ignored": 1,
         "invalid": 0,
         "optional": 1,
-        "parsed": 8,
+        "parsed": 10,
         "quotaPruned": 0,
-        "read": 9,
+        "read": 12,
         "suppressed": 0,
-        "unsupported": 0
+        "unsupported": 1
       },
       "files": [
         {
@@ -34,9 +39,9 @@
           "sha256": "66b998db7caf31d05328ec2c538c5aac1cb4c9281c37509a74566414d7b1f54a"
         },
         {
-          "bytes": 135,
+          "bytes": 392,
           "path": "ads-cosmetics.json",
-          "sha256": "074727a0625b1eb50c74a0c26ba4324ede14a28e49e89d1d1edf3a482b69036d"
+          "sha256": "ad2a6a62e6cfc90d05aa4c2d0892bbbcb995fe0f1bf414747aaa93b8cf85bf25"
         },
         {
           "bytes": 90,
@@ -44,15 +49,20 @@
           "sha256": "05f3b9c0cf600878715fe7dc3b7a1f610c862400300bab6b45c0357b67ab3d96"
         },
         {
-          "bytes": 1481,
+          "bytes": 107,
+          "path": "ads-cosmetic-guards.json",
+          "sha256": "c6faebaf3e8f94e1af22adc0941091ffc106e6868ab7950ebc1960bac6f584ec"
+        },
+        {
+          "bytes": 1849,
           "path": "ads-mapping.json",
-          "sha256": "0f83b8326f87741cea132a0e556bea3a2fdbb233c8687af7e104e5522b6c2131"
+          "sha256": "594cd26228bd500362d1aa2366d05d7fb6a872adc13028863e39e0b39a6611af"
         }
       ],
       "id": "ads",
       "license": "synthetic project fixture",
       "revision": "fixture-v1",
-      "sha256": "a279ef5e1e67ced00118955cec2a701ba2e8717eb1b9034e2aca68bb34411c62"
+      "sha256": "0e672b2fbed3dd8f2d00bfadc12a1d513c51ef96b05aced79561b487fa1604a5"
     },
     {
       "attribution": "Clear Web test data",
@@ -92,6 +102,11 @@
           "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
         },
         {
+          "bytes": 3,
+          "path": "privacy-cosmetic-guards.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
           "bytes": 188,
           "path": "privacy-mapping.json",
           "sha256": "a34fbaecd7ba8668486a0ad0c1f2b8ac0ca6b038e023a790c3c62c80f6153dff"
@@ -108,15 +123,20 @@
         "core": 1,
         "cosmetics": 1,
         "deduplicated": 0,
-        "diagnostics": [],
+        "diagnostics": [
+          {
+            "line": 4,
+            "reason": "cosmetic-selector"
+          }
+        ],
         "ignored": 1,
         "invalid": 0,
         "optional": 0,
         "parsed": 2,
         "quotaPruned": 0,
-        "read": 3,
+        "read": 4,
         "suppressed": 0,
-        "unsupported": 0
+        "unsupported": 1
       },
       "files": [
         {
@@ -140,6 +160,11 @@
           "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
         },
         {
+          "bytes": 105,
+          "path": "vn-cosmetic-guards.json",
+          "sha256": "ddb20240e2a916e0b99411e552c0404f391bfa2aa3ca362374d969fc5072e75c"
+        },
+        {
           "bytes": 370,
           "path": "vn-mapping.json",
           "sha256": "93300400ec3cf858c4fc2b00fe9f64745b164a45f9a9d8227aa2877f3b8676d4"
@@ -148,7 +173,7 @@
       "id": "vn",
       "license": "synthetic project fixture",
       "revision": "fixture-v1",
-      "sha256": "643b79c075674df1b76085c32a3299864a5ac26a8419f1478989b5f901411682"
+      "sha256": "95284b4b6a8eef575d936a172466b19d3a7dd4c33211cd140e94819fbb7ba08b"
     }
   ]
 }

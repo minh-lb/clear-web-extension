@@ -112,6 +112,7 @@ fn run() -> Result<(), String> {
             let css = format!("{}-cosmetics.json", s.id);
             let map = format!("{}-mapping.json", s.id);
             let document = format!("{}-documents.json", s.id);
+            let guards = format!("{}-cosmetic-guards.json", s.id);
             let document_patterns: Vec<_> = s
                 .core
                 .iter()
@@ -123,6 +124,7 @@ fn run() -> Result<(), String> {
                 write_json(&tmp, &optional, &s.optional)?,
                 write_json(&tmp, &css, &s.cosmetics)?,
                 write_json(&tmp, &document, &document_patterns)?,
+                write_json(&tmp, &guards, &s.cosmetic_guards)?,
                 write_json(&tmp, &map, &s.mapping)?,
             ];
             resources.push(json!({"id":format!("{}-core",s.id),"enabled":true,"path":core}));

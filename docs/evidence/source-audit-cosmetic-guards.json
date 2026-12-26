@@ -1,0 +1,217 @@
+{
+  "allSources": {
+    "admitted": false,
+    "compilerCouldEmit": true,
+    "crossSourceDuplicates": 16,
+    "reason": "candidate audit; no production admission",
+    "sources": [
+      {
+        "core": 10000,
+        "cosmeticGuards": 209,
+        "cosmeticHides": 20849,
+        "cosmetics": 21142,
+        "deduplicated": 0,
+        "documentExemptions": 4,
+        "id": "ads",
+        "invalid": 0,
+        "optional": 45672,
+        "parsed": 78104,
+        "read": 85748,
+        "suppressed": 1290,
+        "unsupported": 7394
+      },
+      {
+        "core": 10000,
+        "cosmeticGuards": 0,
+        "cosmeticHides": 2,
+        "cosmetics": 2,
+        "deduplicated": 2,
+        "documentExemptions": 0,
+        "id": "privacy",
+        "invalid": 0,
+        "optional": 43423,
+        "parsed": 57010,
+        "read": 57835,
+        "suppressed": 3583,
+        "unsupported": 120
+      },
+      {
+        "core": 307,
+        "cosmeticGuards": 27,
+        "cosmeticHides": 502,
+        "cosmetics": 523,
+        "deduplicated": 0,
+        "documentExemptions": 0,
+        "id": "vn",
+        "invalid": 0,
+        "optional": 0,
+        "parsed": 886,
+        "read": 1131,
+        "suppressed": 56,
+        "unsupported": 219
+      }
+    ]
+  },
+  "mode": "audit-only-not-a-package",
+  "privacyAndVn": {
+    "admitted": false,
+    "compilerCouldEmit": true,
+    "crossSourceDuplicates": 2,
+    "reason": "candidate audit; no production admission",
+    "sources": [
+      {
+        "core": 10000,
+        "cosmeticGuards": 0,
+        "cosmeticHides": 2,
+        "cosmetics": 2,
+        "deduplicated": 2,
+        "documentExemptions": 0,
+        "id": "privacy",
+        "invalid": 0,
+        "optional": 43445,
+        "parsed": 57010,
+        "read": 57835,
+        "suppressed": 3561,
+        "unsupported": 120
+      },
+      {
+        "core": 308,
+        "cosmeticGuards": 27,
+        "cosmeticHides": 502,
+        "cosmetics": 523,
+        "deduplicated": 0,
+        "documentExemptions": 0,
+        "id": "vn",
+        "invalid": 0,
+        "optional": 0,
+        "parsed": 886,
+        "read": 1131,
+        "suppressed": 55,
+        "unsupported": 219
+      }
+    ]
+  },
+  "sourceResults": [
+    {
+      "id": "ads",
+      "parseCounts": {
+        "cosmetic-exception": 293,
+        "cosmetic-hide": 20849,
+        "ignored": 250,
+        "network-allow": 539,
+        "network-allowAllRequests": 4,
+        "network-block": 56419,
+        "unsupported-exception:cosmetic-selector": 50,
+        "unsupported-exception:network-domain": 1,
+        "unsupported-exception:network-pattern": 3,
+        "unsupported-exception:unsupported-modifier": 207,
+        "unsupported-rule:cosmetic-domain": 323,
+        "unsupported-rule:cosmetic-procedural": 297,
+        "unsupported-rule:cosmetic-selector": 3161,
+        "unsupported-rule:network-domain": 1,
+        "unsupported-rule:network-pattern": 83,
+        "unsupported-rule:unsupported-document-scope": 561,
+        "unsupported-rule:unsupported-modifier": 2707
+      },
+      "partitionResult": {
+        "admitted": false,
+        "compilerCouldEmit": true,
+        "crossSourceDuplicates": 0,
+        "reason": "candidate audit; no production admission",
+        "sources": [
+          {
+            "core": 10000,
+            "cosmeticGuards": 209,
+            "cosmeticHides": 20849,
+            "cosmetics": 21142,
+            "deduplicated": 0,
+            "documentExemptions": 4,
+            "id": "ads",
+            "invalid": 0,
+            "optional": 45672,
+            "parsed": 78104,
+            "read": 85748,
+            "suppressed": 1290,
+            "unsupported": 7394
+          }
+        ]
+      }
+    },
+    {
+      "id": "privacy",
+      "parseCounts": {
+        "cosmetic-hide": 2,
+        "ignored": 705,
+        "network-allow": 862,
+        "network-block": 56146,
+        "unsupported-exception:unsupported-modifier": 2,
+        "unsupported-rule:cosmetic-selector": 8,
+        "unsupported-rule:network-domain": 2,
+        "unsupported-rule:network-pattern": 99,
+        "unsupported-rule:unsupported-modifier": 9
+      },
+      "partitionResult": {
+        "admitted": false,
+        "compilerCouldEmit": true,
+        "crossSourceDuplicates": 0,
+        "reason": "candidate audit; no production admission",
+        "sources": [
+          {
+            "core": 10000,
+            "cosmeticGuards": 0,
+            "cosmeticHides": 2,
+            "cosmetics": 2,
+            "deduplicated": 2,
+            "documentExemptions": 0,
+            "id": "privacy",
+            "invalid": 0,
+            "optional": 43445,
+            "parsed": 57010,
+            "read": 57835,
+            "suppressed": 3561,
+            "unsupported": 120
+          }
+        ]
+      }
+    },
+    {
+      "id": "vn",
+      "parseCounts": {
+        "cosmetic-exception": 21,
+        "cosmetic-hide": 502,
+        "ignored": 26,
+        "network-allow": 33,
+        "network-block": 330,
+        "unsupported-exception:cosmetic-selector": 3,
+        "unsupported-exception:unsupported-modifier": 25,
+        "unsupported-rule:cosmetic-procedural": 1,
+        "unsupported-rule:cosmetic-selector": 162,
+        "unsupported-rule:network-pattern": 10,
+        "unsupported-rule:unsupported-modifier": 18
+      },
+      "partitionResult": {
+        "admitted": false,
+        "compilerCouldEmit": true,
+        "crossSourceDuplicates": 0,
+        "reason": "candidate audit; no production admission",
+        "sources": [
+          {
+            "core": 363,
+            "cosmeticGuards": 27,
+            "cosmeticHides": 502,
+            "cosmetics": 523,
+            "deduplicated": 0,
+            "documentExemptions": 0,
+            "id": "vn",
+            "invalid": 0,
+            "optional": 0,
+            "parsed": 886,
+            "read": 1131,
+            "suppressed": 0,
+            "unsupported": 219
+          }
+        ]
+      }
+    }
+  ]
+}
