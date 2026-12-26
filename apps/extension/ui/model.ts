@@ -1,7 +1,7 @@
 import { canonicalHost,isAllowed,type SettingsV1,type Language } from '../lib/contracts';
 export type RuntimeStatus={
  settings:SettingsV1;actual:{controls:unknown[];enabledRulesets:string[]};matching:boolean;
- missingExpansion?:string[];documentMode?:'partial'|'paused'|'enabled';advancedWarningCount?:number;sourceMode:'synthetic-fixture';effectiveMode:'partial'|'paused'|'enabled';documentStatus:'reload-required';
+ sourceDocumentExempt?:boolean;missingExpansion?:string[];documentMode?:'partial'|'paused'|'enabled';advancedWarningCount?:number;sourceMode:'synthetic-fixture';effectiveMode:'partial'|'paused'|'enabled';documentStatus:'reload-required';
 };
 export type TabSite={supported:true;host:string}|{supported:false;reason:'permission'|'scheme'|'host'};
 export function locale(setting:Language,browserLocale:string):'en'|'vi'{

@@ -50,7 +50,7 @@ fn summary(result: Result<filter_cli::Compilation, String>) -> Value {
     match result {
         Err(error) => json!({"admitted":false,"reason":error}),
         Ok(out) => {
-            json!({"admitted":false,"compilerCouldEmit":true,"reason":"candidate audit; no production admission","crossSourceDuplicates":out.cross_source_duplicates,"sources":out.sources.iter().map(|s|json!({"id":s.id,"read":s.report.read,"parsed":s.report.parsed,"core":s.core.len(),"optional":s.optional.len(),"cosmetics":s.cosmetics.len(),"unsupported":s.report.unsupported,"invalid":s.report.invalid,"suppressed":s.report.suppressed,"deduplicated":s.report.deduplicated})).collect::<Vec<_>>()})
+            json!({"admitted":false,"compilerCouldEmit":true,"reason":"candidate audit; no production admission","crossSourceDuplicates":out.cross_source_duplicates,"sources":out.sources.iter().map(|s|json!({"id":s.id,"read":s.report.read,"parsed":s.report.parsed,"core":s.core.len(),"optional":s.optional.len(),"cosmetics":s.cosmetics.len(),"cosmeticHides":s.cosmetics.iter().filter(|r|r["exception"]==false).count(),"documentExemptions":s.core.iter().filter(|r|r["action"]["type"]=="allowAllRequests").count(),"unsupported":s.report.unsupported,"invalid":s.report.invalid,"suppressed":s.report.suppressed,"deduplicated":s.report.deduplicated})).collect::<Vec<_>>()})
         }
     }
 }

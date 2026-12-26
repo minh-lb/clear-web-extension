@@ -64,7 +64,7 @@ fn ambiguous_document_exception_is_a_blocking_error() {
     assert!(
         compile(&[input(
             "ads",
-            "||a.example.test^\n@@||web.example.test^$document",
+            "||a.example.test^\n@@||web.example.test^$document,domain=other.test",
             10
         )])
         .is_err()
@@ -114,5 +114,36 @@ fn unsupported_attribute_exception_cannot_intersect_compound_selector_identity()
     )])
     .unwrap();
     assert_eq!(out.sources[0].cosmetics.len(), 1);
+    assert_eq!(out.sources[0].report.unsupported, 1);
+}
+
+#[test]
+fn document_allow_is_never_optional_and_unknown_frame_request_exception_stays_conservative() {
+    let out = compile(&[input(
+        "ads",
+        "||a.example.test^\n@@||web.example.test^$document\n||b.example.test^",
+        1,
+    )])
+    .unwrap();
+    assert_eq!(out.sources[0].core[0]["action"]["type"], "allowAllRequests");
+    assert_eq!(out.sources[0].optional.len(), 2);
+    let out = compile(&[input(
+        "ads",
+        "||a.example.test^\n||b.example.test^\n@@||a.example.test^$subdocument,csp",
+        2,
+    )])
+    .unwrap();
+    assert_eq!(out.sources[0].report.suppressed, 1);
+}
+
+#[test]
+fn popup_only_exception_with_party_modifier_cannot_intersect_network_rules() {
+    let out = compile(&[input(
+        "ads",
+        "||a.example.test^\n@@||a.example.*/search$popup,third-party",
+        2,
+    )])
+    .unwrap();
+    assert_eq!(out.sources[0].core.len(), 1);
     assert_eq!(out.sources[0].report.unsupported, 1);
 }

@@ -1,6 +1,20 @@
 [
   {
     "action": {
+      "type": "allowAllRequests"
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame",
+        "sub_frame"
+      ],
+      "urlFilter": "||example.test/exempt/?id="
+    },
+    "id": 422024777,
+    "priority": 210
+  },
+  {
+    "action": {
       "type": "block"
     },
     "condition": {
@@ -36,6 +50,34 @@
     },
     "id": 588975452,
     "priority": 200
+  },
+  {
+    "action": {
+      "type": "allowAllRequests"
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame",
+        "sub_frame"
+      ],
+      "urlFilter": "||exempt.example.test^"
+    },
+    "id": 1281078728,
+    "priority": 210
+  },
+  {
+    "action": {
+      "type": "allowAllRequests"
+    },
+    "condition": {
+      "resourceTypes": [
+        "main_frame",
+        "sub_frame"
+      ],
+      "urlFilter": "||example.test/only/|"
+    },
+    "id": 1657767208,
+    "priority": 210
   },
   {
     "action": {

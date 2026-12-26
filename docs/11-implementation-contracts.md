@@ -41,6 +41,7 @@ Build updates: scheduled maintainer workflow may propose a PR with new pins/comp
 |---:|---|---|
 | 100 | Supported ordinary source block | Static per ruleset, or independently owned P1 dynamic source |
 | 200 | Supported ordinary source allow | Same source ownership |
+| 210 | Bounded source document/frame exemption ([ADR 23](23-document-exemption-contract.md)) | Core source ownership |
 | 300 | P1 explicit user block | Dynamic custom |
 | 400 | P1 explicit user allow | Dynamic custom |
 | 1000 | Site exception (allowAllRequests) | Persistent dynamic site rules |

@@ -151,12 +151,12 @@ test('explicit source activation is atomic when expansion exceeds actual quota',
  const turn={type:'SET_SOURCE_ENABLED',sourceId:'ads',enabled:false,expectedRevision:0,requestId:'off'} as const;
  expect((await c.mutate(turn)).ok).toBe(true);
  expect((await f.dnr.getEnabledRulesets()).filter(id=>id.startsWith('ads-'))).toEqual([]);
- f.setQuota(3);
+ f.setQuota(6);
  expect(await c.mutate({...turn,enabled:true,expectedRevision:1,requestId:'on'})).toMatchObject({ok:false,error:{code:'static_quota_exceeded'}});
  expect((f.data[SETTINGS_KEY] as SettingsV1).sources.find(s=>s.id==='ads')?.enabled).toBe(false);
  expect(await f.dnr.getEnabledRulesets()).not.toContain('ads-core');
  expect(f.data[JOURNAL_KEY]).toBeUndefined();
- f.setQuota(4);
+ f.setQuota(7);
  expect((await c.mutate({...turn,enabled:true,expectedRevision:1,requestId:'on'})).ok).toBe(true);
  expect(await f.dnr.getEnabledRulesets()).toEqual(expect.arrayContaining(['ads-core','ads-optional']));
 });
