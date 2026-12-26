@@ -5,7 +5,7 @@ import { Coordinator, type StoragePort } from '../apps/extension/lib/coordinator
 import { SETTINGS_KEY, JOURNAL_KEY } from '../apps/extension/lib/contracts';
 
 function fixture(){
- let dynamic:Rule[]=[{id:10001,priority:300,action:{type:'block' as Rule['action']['type']},condition:{urlFilter:'||keep.example.test^',resourceTypes:['script' as chrome.declarativeNetRequest.ResourceType]}}];
+ let dynamic:Rule[]=[{id:12000,priority:300,action:{type:'block' as Rule['action']['type']},condition:{urlFilter:'||keep.example.test^',resourceTypes:['script' as chrome.declarativeNetRequest.ResourceType]}}];
  let enabled=['ads-core','privacy-core','vn-core'];
  let failDynamic=false, failStorage=false, failStatic=false, invalidRegex=false, failReadback=false;
  const data:Record<string,unknown>={};
@@ -31,9 +31,9 @@ test('pause covers all resource types; resume leaves P1 rule and source selectio
  const rules=await f.dnr.getDynamicRules();
  expect(rules.find(r=>r.id===1)).toMatchObject({priority:2000, action:{type:'allow'}});
  expect(rules.find(r=>r.id===1)?.condition.resourceTypes).toContain('main_frame');
- expect(rules.find(r=>r.id===10001)).toBeDefined();
+ expect(rules.find(r=>r.id===12000)).toBeDefined();
  expect((await c.mutate({...pause,mode:'enabled',expectedRevision:1,requestId:'resume'})).ok).toBe(true);
- expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([10001]);
+ expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([12000]);
 });
 test('exact and suffix site rules use main-frame exemption only and stable IDs',async()=>{
  const f=fixture(), c=new Coordinator(f.dnr,f.store);
@@ -57,14 +57,14 @@ test('DNR failure does not commit or remove unrelated rule',async()=>{
  await c.initialize();f.failDynamic();
  expect((await c.mutate(pause)).ok).toBe(false);
  expect((f.data[SETTINGS_KEY] as SettingsV1).revision).toBe(0);
- expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([10001]);
+ expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([12000]);
  expect(f.data[JOURNAL_KEY]).toBeUndefined();
 });
 test('storage commit failure restores prior DNR and revision',async()=>{
  const f=fixture(),c=new Coordinator(f.dnr,f.store);await c.initialize();
  f.failStorage();expect((await c.mutate(pause)).ok).toBe(false);
  expect((f.data[SETTINGS_KEY] as SettingsV1).revision).toBe(0);
- expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([10001]);
+ expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([12000]);
 });
 test('worker wake reconciles pending journal and preserves committed pause across package change',async()=>{
  const f=fixture(),c=new Coordinator(f.dnr,f.store);await c.initialize();
@@ -114,5 +114,21 @@ test('custom add/delete journal owns only custom rules and rollback preserves co
  const id=r.value.customRules[0]!.id;
  expect((await f.dnr.getDynamicRules()).find(rule=>rule.id===id)).toMatchObject({priority:300});
  expect((await c.mutate({type:'REMOVE_CUSTOM_RULE',id,expectedRevision:1,requestId:'delete'})).ok).toBe(true);
- expect((await f.dnr.getDynamicRules()).map(rule=>rule.id)).toEqual([10001]);
+ expect((await f.dnr.getDynamicRules()).map(rule=>rule.id)).toEqual([12000]);
+});
+test('supplemental replacement and failure preserve control ownership and last known-good data',async()=>{
+ const f=fixture(),c=new Coordinator(f.dnr,f.store);await c.initialize();
+ expect((await c.mutate({type:'SET_SUPPLEMENTAL_ENABLED',enabled:true,expectedRevision:0,requestId:'opt-in'})).ok).toBe(true);
+ const download={rules:[{id:10000,hostname:'supplemental.example.test',action:'block' as const,resourceTypes:['script']}],sha256:'a'.repeat(64),lastSuccessAt:'2026-12-26T00:00:00.000Z'};
+ expect((await c.mutate({type:'REPLACE_SUPPLEMENTAL',download,expectedRevision:1,requestId:'first'})).ok).toBe(true);
+ f.failDynamic();
+ const replacement={...download,rules:[{...download.rules[0]!,hostname:'different.example.test'}],sha256:'b'.repeat(64)};
+ expect((await c.mutate({type:'REPLACE_SUPPLEMENTAL',download:replacement,expectedRevision:2,requestId:'second'})).ok).toBe(false);
+ expect((f.data[SETTINGS_KEY] as SettingsV1).supplemental.sha256).toBe(download.sha256);
+ expect((await f.dnr.getDynamicRules()).find(r=>r.id===10000)?.condition.urlFilter).toBe('||supplemental.example.test^');
+ expect((await c.mutate({type:'SUPPLEMENTAL_ERROR',expectedRevision:2,requestId:'stale'})).ok).toBe(true);
+ expect((f.data[SETTINGS_KEY] as SettingsV1).supplemental.status).toBe('stale');
+ expect((await c.mutate({type:'SET_SUPPLEMENTAL_ENABLED',enabled:false,expectedRevision:3,requestId:'disable'})).ok).toBe(true);
+ expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([12000]);
+ expect((f.data[SETTINGS_KEY] as SettingsV1).supplemental.rules.length).toBe(1);
 });

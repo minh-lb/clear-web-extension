@@ -1,8 +1,9 @@
 import { canonicalHost, isAllowed, readSettings, SETTINGS_KEY,JOURNAL_KEY, type Request, type Result, type SettingsV1 } from './contracts';
 import { applyDnr, desiredDnr, fingerprint, snapshotDnr, type DnrPort } from './dnr';
+import {readSupplemental,type Download} from './supplemental';
 import {validateCustomDraft} from './custom-rules';
 const LAST_KEY='clearweb.lastOperation.v1';
-type Mutation=Exclude<Extract<Request,{requestId:string}>,{type:'CONFIRM_PICKER'}>;
+type Mutation=Exclude<Extract<Request,{requestId:string}>,{type:'CONFIRM_PICKER'|'REFRESH_SUPPLEMENTAL'}>|({type:'REPLACE_SUPPLEMENTAL';download:Download}|{type:'SUPPLEMENTAL_ERROR'})&{requestId:string;expectedRevision:number};
 type Journal={
  transactionId:string;expectedRevision:number;oldSettings:SettingsV1;candidateSettings:SettingsV1;
  oldDnrFingerprint:string;desiredDnrFingerprint:string;phase:'prepared';
@@ -19,6 +20,9 @@ function candidateSettings(old:SettingsV1,m:Mutation):SettingsV1{
  if(m.type==='SET_GLOBAL_MODE')next.protectionMode=m.mode;
  else if(m.type==='SET_SOURCE_ENABLED')next.sources=next.sources.map(s=>s.id===m.sourceId?{...s,enabled:m.enabled}:s);
  else if(m.type==='SET_LANGUAGE')next.language=m.language;
+ else if(m.type==='SET_SUPPLEMENTAL_ENABLED')next.supplemental.enabled=m.enabled;
+ else if(m.type==='REPLACE_SUPPLEMENTAL'){if(!old.supplemental.enabled)throw Error('opt_in_required');next.supplemental=readSupplemental({enabled:true,status:'ready',...m.download});}
+ else if(m.type==='SUPPLEMENTAL_ERROR')next.supplemental.status=next.supplemental.rules.length?'stale':'error';
  else if(m.type==='SET_ADVANCED')next.advancedFilteringEnabled=m.enabled;
  else if(m.type==='REMOVE_CUSTOM_RULE')next.customRules=next.customRules.filter(r=>r.id!==m.id);
  else if(m.type==='ADD_CUSTOM_RULE'){

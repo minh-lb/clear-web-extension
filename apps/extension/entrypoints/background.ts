@@ -4,6 +4,7 @@ import { authorize, canonicalHost, parseRequest, SOURCE_IDS, type SourceId, type
 import { CosmeticIndex } from '../lib/cosmetics';
 import {validateCustomDraft,selectorsForHost} from '../lib/custom-rules';
 import {buildCss} from '../lib/selector-css';
+import {downloadSupplemental} from '../lib/supplemental';
 import {advancedPolicy} from '../lib/advanced-policy';
 import {PICKER_KEY,newPicker,readPicker,acceptPickerResult} from '../lib/picker-contract';
 
@@ -92,6 +93,13 @@ export default defineBackground({
            const selected=v.effectiveMode==='enabled'?[...new Set([...selectorsForHost(v.settings.customRules,host),...policy.selectors])]:[];
            const rendered=buildCss(selected,()=>true);
            return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.effectiveMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:policy.partial||rendered.partial,...advancedPolicy(host,v.settings.advancedFilteringEnabled,v.effectiveMode,enabledSourceIds)}};
+         }
+         if(r.type==='REFRESH_SUPPLEMENTAL'){
+           const current=await control.status();if(!current.ok)return current;
+           const settings=(current.value as {settings:SettingsV1}).settings;
+           if(!settings.supplemental.enabled||settings.revision!==r.expectedRevision)return fail('opt_in_or_revision_required');
+           try{const download=await downloadSupplemental();const changed=await control.mutate({type:'REPLACE_SUPPLEMENTAL',download,expectedRevision:r.expectedRevision,requestId:r.requestId});if(!changed.ok)await control.mutate({type:'SUPPLEMENTAL_ERROR',expectedRevision:r.expectedRevision,requestId:r.requestId+':error'});return changed;}
+           catch{await control.mutate({type:'SUPPLEMENTAL_ERROR',expectedRevision:r.expectedRevision,requestId:r.requestId});return fail('source_update_failed');}
          }
          if(r.type==='SET_SITE_ALLOWLIST'){
            const popup=new URL(sender.url!).pathname==='/popup.html';
