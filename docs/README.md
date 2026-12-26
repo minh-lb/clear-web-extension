@@ -1,6 +1,6 @@
 # Clear Web Extension — Documentation Index
 
-Status: **Design baseline v1.1 (reviewed) (implementation not started)** · Target: **Google Chrome, Manifest V3** · Updated: 2026-12-26.
+Status: **Design baseline v1.1 (reviewed); development fixture implementation in stacked PRs; production not admitted** · Target: **Google Chrome, Manifest V3** · Updated: 2026-12-26.
 
 ## Read in order
 
@@ -18,6 +18,10 @@ Status: **Design baseline v1.1 (reviewed) (implementation not started)** · Targ
 | [10-rule-contracts.md](10-rule-contracts.md) | Rule compatibility and transformation contracts | Compiler conformance suite |
 | [11-implementation-contracts.md](11-implementation-contracts.md) | Concrete Chrome state, source and advanced-feature contracts | Implementation and release checklist |
 
+## Development evidence
+
+See [21-verification.md](21-verification.md) and [22-static-quota-evidence.md](22-static-quota-evidence.md) for verified fixture behavior, benchmark results and release blockers. Source admission audit: [20-source-audit-evidence.md](20-source-audit-evidence.md).
+
 ## Boundary
 
 This documentation specifies a **Chrome-only extension**. Firefox, Safari, native messaging, cloud/backend, remote telemetry, ML classifiers and arbitrary user-authored JS execution are outside v1 scope. Chrome network request enforcement MUST use `chrome.declarativeNetRequest` (DNR). Rust's intended responsibilities are primarily build-time parsing and optimization; WASM is optional and MUST be justified by measurements.
@@ -27,7 +31,7 @@ This documentation specifies a **Chrome-only extension**. Firefox, Safari, nativ
 - **BR-** business requirements; **FR-** functional; **NFR-** nonfunctional; **SEC-** security; **TC-** tests; **ADR-** architecture decisions.
 - **MUST** = release blocking; **SHOULD** = intended, deviations documented; **MAY** = optional.
 - Examples with domains under `example.com` are nonproduction test fixtures.
-- No claimed performance/accuracy result is measured; all quantitative numbers are **candidate release thresholds**, subject to baseline calibration.
+- Design thresholds are targets, not measurements. See development evidence documents for measured fixture results and open release gates.
 - Each implemented behavior MUST map: requirement → design component → test case → evidence.
 
 ## External authority

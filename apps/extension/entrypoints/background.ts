@@ -87,12 +87,12 @@ export default defineBackground({
            const host=canonicalHost(current.hostname);
            const result=await control.status(host);
            if(!result.ok)return result;
-           const v=result.value as {effectiveMode:string;settings:SettingsV1;actual:{enabledRulesets:string[]}};
+           const v=result.value as {documentMode:string;missingExpansion:string[];settings:SettingsV1;actual:{enabledRulesets:string[]}};
            const enabledSourceIds=v.settings.sources.filter(source=>source.enabled&&v.actual.enabledRulesets.includes(source.id+'-core')).map(source=>source.id);
-           const policy=v.effectiveMode==='enabled'?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
-           const selected=v.effectiveMode==='enabled'?[...new Set([...selectorsForHost(v.settings.customRules,host),...policy.selectors])]:[];
+           const policy=v.documentMode==='enabled'?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
+           const selected=v.documentMode==='enabled'?[...new Set([...selectorsForHost(v.settings.customRules,host),...policy.selectors])]:[];
            const rendered=buildCss(selected,()=>true);
-           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.effectiveMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:policy.partial||rendered.partial,...advancedPolicy(host,v.settings.advancedFilteringEnabled,v.effectiveMode,enabledSourceIds)}};
+           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.documentMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:v.missingExpansion.length>0||policy.partial||rendered.partial,...advancedPolicy(host,v.settings.advancedFilteringEnabled,v.documentMode,enabledSourceIds)}};
          }
          if(r.type==='REFRESH_SUPPLEMENTAL'){
            const current=await control.status();if(!current.ok)return current;

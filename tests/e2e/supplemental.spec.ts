@@ -26,6 +26,6 @@ test('TC-P1-001/003 opt-in HTTPS fixture refresh changes independent dynamic rul
    await mutate({type:'SET_GLOBAL_MODE',mode:'paused'});expect(await asset()).toBe(true);
    await mutate({type:'SET_GLOBAL_MODE',mode:'enabled'});expect(await asset()).toBe(false);
    await mutate({type:'SET_SUPPLEMENTAL_ENABLED',enabled:false});expect(await asset()).toBe(true);
-   const final=await send({type:'GET_STATUS'});expect(final.value.actual.enabledRulesets.length).toBe(3);expect(final.value.settings.supplemental.rules.length).toBeGreaterThan(0);
+   const final=await send({type:'GET_STATUS'});expect(final.value.actual.enabledRulesets).toEqual(['ads-core','ads-optional','privacy-core','vn-core']);expect(final.value.settings.supplemental.rules.length).toBeGreaterThan(0);
  }finally{await context.close();await rm(profile,{recursive:true,force:true});await new Promise<void>(r=>server.close(()=>r()));}
 });

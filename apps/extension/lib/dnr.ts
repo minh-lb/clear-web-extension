@@ -1,11 +1,11 @@
-import { PRIORITY, RESOURCE_TYPES, SOURCE_IDS, siteRegex, type SettingsV1 } from './contracts';
+import { PRIORITY, RESOURCE_TYPES, siteRegex, type SettingsV1 } from './contracts';
 import {remoteDnr,MAX_REMOTE_RULES} from './supplemental';
 import {toNetworkRule} from './custom-rules';
 export type Rule=chrome.declarativeNetRequest.Rule;
 type Resource=chrome.declarativeNetRequest.ResourceType;
 type Action=chrome.declarativeNetRequest.RuleActionType;
-export const STATIC_IDS=SOURCE_IDS.map(id=>id+'-core');
-const STATIC_COUNTS:Record<string,number>={'ads-core':3,'privacy-core':1,'vn-core':1};
+import {STATIC_GROUPS,STATIC_IDS,STATIC_COUNTS,OPTIONAL_IDS} from './static-groups';
+export class StaticUpdateError extends Error {}
 export type DnrSnapshot={controls:Rule[];enabledRulesets:string[]};
 export interface DnrPort{
  getDynamicRules():Promise<Rule[]>;
@@ -23,7 +23,7 @@ function canonical(value:unknown):unknown{
  return value;
 }
 export const fingerprint=(state:DnrSnapshot)=>JSON.stringify(canonical(state));
-export function desiredDnr(s:SettingsV1):DnrSnapshot{
+export function desiredDnr(s:SettingsV1,optional:readonly string[]=OPTIONAL_IDS):DnrSnapshot{
  const controls:Rule[]=s.sites.map(site=>({
    id:site.siteRuleId,priority:PRIORITY.site,action:{type:'allowAllRequests' as Action},
    condition:{...(site.includeSubdomains?{requestDomains:[site.hostname]}:{regexFilter:siteRegex(site.hostname)}),resourceTypes:['main_frame' as Resource]}
@@ -31,7 +31,7 @@ export function desiredDnr(s:SettingsV1):DnrSnapshot{
  controls.push(...s.customRules.filter(rule=>rule.kind==='network').map(toNetworkRule));
  if(s.supplemental.enabled)controls.push(...s.supplemental.rules.map(remoteDnr));
  if(s.protectionMode==='paused')controls.push({id:1,priority:PRIORITY.pause,action:{type:'allow' as Action},condition:{resourceTypes:['main_frame',...RESOURCE_TYPES] as Resource[]}});
- return{controls:sortRules(controls),enabledRulesets:s.sources.filter(source=>source.enabled).map(source=>source.id+'-core').sort()};
+ return{controls:sortRules(controls),enabledRulesets:STATIC_GROUPS.filter(group=>s.sources.some(source=>source.id===group.source&&source.enabled)&&(group.core||optional.includes(group.id))).map(group=>group.id).sort()};
 }
 export async function snapshotDnr(port:DnrPort):Promise<DnrSnapshot>{
  const [rules,enabled]=await Promise.all([port.getDynamicRules(),port.getEnabledRulesets()]);
@@ -48,9 +48,12 @@ export async function applyDnr(port:DnrPort,desired:DnrSnapshot):Promise<void>{
  const enableRulesetIds=desired.enabledRulesets.filter(id=>!before.enabledRulesets.includes(id));
  const added=enableRulesetIds.reduce((n,id)=>n+(STATIC_COUNTS[id]??0),0);
  const removed=disableRulesetIds.reduce((n,id)=>n+(STATIC_COUNTS[id]??0),0);
- if(added>0&&added>removed+await port.getAvailableStaticRuleCount())throw new Error('static_quota_exceeded');
+ if(added>0&&added>removed+await port.getAvailableStaticRuleCount())throw new StaticUpdateError('static_quota_exceeded');
  // Install a new pause guard before changing static groups. Preserve other dynamic ownership.
  if(removeRuleIds.length||addRules.length)await port.updateDynamicRules({removeRuleIds,addRules});
- if(disableRulesetIds.length||enableRulesetIds.length)await port.updateEnabledRulesets({disableRulesetIds,enableRulesetIds});
+ if(disableRulesetIds.length||enableRulesetIds.length){
+   try{await port.updateEnabledRulesets({disableRulesetIds,enableRulesetIds});}
+   catch{throw new StaticUpdateError('static_rules_rejected');}
+ }
  if(fingerprint(await snapshotDnr(port))!==fingerprint(desired))throw new Error('dnr_readback_mismatch');
 }

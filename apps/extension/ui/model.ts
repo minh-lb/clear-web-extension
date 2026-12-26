@@ -1,7 +1,7 @@
 import { canonicalHost,isAllowed,type SettingsV1,type Language } from '../lib/contracts';
 export type RuntimeStatus={
  settings:SettingsV1;actual:{controls:unknown[];enabledRulesets:string[]};matching:boolean;
- advancedWarningCount?:number;sourceMode:'synthetic-fixture';effectiveMode:'partial'|'paused'|'enabled';documentStatus:'reload-required';
+ missingExpansion?:string[];documentMode?:'partial'|'paused'|'enabled';advancedWarningCount?:number;sourceMode:'synthetic-fixture';effectiveMode:'partial'|'paused'|'enabled';documentStatus:'reload-required';
 };
 export type TabSite={supported:true;host:string}|{supported:false;reason:'permission'|'scheme'|'host'};
 export function locale(setting:Language,browserLocale:string):'en'|'vi'{
@@ -22,5 +22,5 @@ export function siteScope(settings:SettingsV1,host:string){
 }
 export function summary(status:RuntimeStatus,site:TabSite){
  const state=!status.matching||status.effectiveMode==='partial'?'partial':!site.supported?'unsupported':status.effectiveMode==='paused'?'paused':'active';
- return {state,activeSources:status.actual.enabledRulesets.length,globalEnabled:status.settings.protectionMode==='enabled'};
+ return {state,activeSources:status.actual.enabledRulesets.filter(id=>id.endsWith('-core')).length,globalEnabled:status.settings.protectionMode==='enabled'};
 }

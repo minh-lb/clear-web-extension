@@ -7,12 +7,13 @@ import { SETTINGS_KEY, JOURNAL_KEY } from '../apps/extension/lib/contracts';
 function fixture(){
  let dynamic:Rule[]=[{id:12000,priority:300,action:{type:'block' as Rule['action']['type']},condition:{urlFilter:'||keep.example.test^',resourceTypes:['script' as chrome.declarativeNetRequest.ResourceType]}}];
  let enabled=['ads-core','privacy-core','vn-core'];
+ let quota=30000;
  let failDynamic=false, failStorage=false, failStatic=false, invalidRegex=false, failReadback=false;
  const data:Record<string,unknown>={};
  const dnr:DnrPort={
    async getDynamicRules(){return structuredClone(dynamic);},
    async getEnabledRulesets(){return [...enabled];},
-   async getAvailableStaticRuleCount(){return 30000;},
+   async getAvailableStaticRuleCount(){return quota;},
    async isRegexSupported(){return !invalidRegex;},
    async updateDynamicRules({removeRuleIds,addRules}){if(failDynamic){failDynamic=false;throw Error('DNR');}dynamic=dynamic.filter(r=>!removeRuleIds.includes(r.id)).concat(structuredClone(addRules));},
    async updateEnabledRulesets({disableRulesetIds,enableRulesetIds}){if(failStatic){failStatic=false;throw Error('quota');}if(failReadback){failReadback=false;return;}enabled=enabled.filter(id=>!disableRulesetIds.includes(id)).concat(enableRulesetIds);},
@@ -22,7 +23,7 @@ function fixture(){
    async set(values){if(failStorage && SETTINGS_KEY in values){failStorage=false;throw Error('storage');}Object.assign(data,structuredClone(values));},
    async remove(key){delete data[key];},
  };
- return{dnr,store,data,failDynamic:()=>failDynamic=true,failStorage:()=>failStorage=true,failStatic:()=>failStatic=true,invalidRegex:()=>invalidRegex=true,failReadback:()=>failReadback=true};
+ return{dnr,store,data,setQuota:(n:number)=>quota=n,failDynamic:()=>failDynamic=true,failStorage:()=>failStorage=true,failStatic:()=>failStatic=true,invalidRegex:()=>invalidRegex=true,failReadback:()=>failReadback=true};
 }
 const pause={type:'SET_GLOBAL_MODE',mode:'paused',expectedRevision:0,requestId:'pause-1'} as const;
 test('pause covers all resource types; resume leaves P1 rule and source selections unchanged',async()=>{
@@ -131,4 +132,40 @@ test('supplemental replacement and failure preserve control ownership and last k
  expect((await c.mutate({type:'SET_SUPPLEMENTAL_ENABLED',enabled:false,expectedRevision:3,requestId:'disable'})).ok).toBe(true);
  expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([12000]);
  expect((f.data[SETTINGS_KEY] as SettingsV1).supplemental.rules.length).toBe(1);
+});
+
+test('TC-LIST-005 startup quota fallback retains committed pause and core settings; controls still work',async()=>{
+ const f=fixture();f.setQuota(0);
+ const c=new Coordinator(f.dnr,f.store);
+ const result=await c.status();expect(result.ok).toBe(true);
+ expect(result).toMatchObject({value:{matching:false,effectiveMode:'partial',documentMode:'enabled',missingExpansion:['ads-optional']}});
+ expect((await c.mutate(pause)).ok).toBe(true);
+ expect(await c.status()).toMatchObject({value:{matching:false,effectiveMode:'partial',documentMode:'paused',missingExpansion:['ads-optional']}});
+ expect((await f.dnr.getDynamicRules()).some(r=>r.id===1)).toBe(true);
+ f.setQuota(1);
+ expect(await new Coordinator(f.dnr,f.store).status()).toMatchObject({value:{matching:true,effectiveMode:'paused',missingExpansion:[]}});
+});
+test('explicit source activation is atomic when expansion exceeds actual quota',async()=>{
+ const f=fixture(),c=new Coordinator(f.dnr,f.store);await c.initialize();
+ expect(await f.dnr.getEnabledRulesets()).toContain('ads-optional');
+ const turn={type:'SET_SOURCE_ENABLED',sourceId:'ads',enabled:false,expectedRevision:0,requestId:'off'} as const;
+ expect((await c.mutate(turn)).ok).toBe(true);
+ expect((await f.dnr.getEnabledRulesets()).filter(id=>id.startsWith('ads-'))).toEqual([]);
+ f.setQuota(3);
+ expect(await c.mutate({...turn,enabled:true,expectedRevision:1,requestId:'on'})).toMatchObject({ok:false,error:{code:'static_quota_exceeded'}});
+ expect((f.data[SETTINGS_KEY] as SettingsV1).sources.find(s=>s.id==='ads')?.enabled).toBe(false);
+ expect(await f.dnr.getEnabledRulesets()).not.toContain('ads-core');
+ expect(f.data[JOURNAL_KEY]).toBeUndefined();
+ f.setQuota(4);
+ expect((await c.mutate({...turn,enabled:true,expectedRevision:1,requestId:'on'})).ok).toBe(true);
+ expect(await f.dnr.getEnabledRulesets()).toEqual(expect.arrayContaining(['ads-core','ads-optional']));
+});
+test('browser quota race on startup falls back, source enable race restores prior selection',async()=>{
+ const f=fixture();f.failStatic();const c=new Coordinator(f.dnr,f.store);
+ expect(await c.status()).toMatchObject({value:{missingExpansion:['ads-optional']}});
+ const off={type:'SET_SOURCE_ENABLED',sourceId:'ads',enabled:false,expectedRevision:0,requestId:'off'} as const;
+ expect((await c.mutate(off)).ok).toBe(true);
+ f.failStatic();
+ expect(await c.mutate({...off,enabled:true,requestId:'on',expectedRevision:1})).toMatchObject({ok:false,error:{code:'static_rules_rejected'}});
+ expect(await f.dnr.getEnabledRulesets()).not.toContain('ads-core');
 });

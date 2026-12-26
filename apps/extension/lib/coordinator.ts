@@ -1,5 +1,6 @@
 import { canonicalHost, isAllowed, readSettings, SETTINGS_KEY,JOURNAL_KEY, type Request, type Result, type SettingsV1 } from './contracts';
-import { applyDnr, desiredDnr, fingerprint, snapshotDnr, type DnrPort } from './dnr';
+import { applyDnr, desiredDnr, fingerprint, snapshotDnr, StaticUpdateError, type DnrPort } from './dnr';
+import {OPTIONAL_IDS,STATIC_GROUPS} from './static-groups';
 import {readSupplemental,type Download} from './supplemental';
 import {validateCustomDraft} from './custom-rules';
 const LAST_KEY='clearweb.lastOperation.v1';
@@ -67,7 +68,12 @@ export class Coordinator{
      const j=journal as Journal;
      if(j.oldSettings?.revision!==settings.revision&&j.candidateSettings?.revision!==settings.revision)throw new Error('journal_revision_conflict');
    }
-   await applyDnr(this.dnr,desiredDnr(settings));
+   try{await applyDnr(this.dnr,desiredDnr(settings));}
+   catch(error){
+     if(!(error instanceof StaticUpdateError)||!desiredDnr(settings).enabledRulesets.some(id=>OPTIONAL_IDS.includes(id)))throw error;
+     // Optional rules never contain source exceptions. Core-only is a truthful degraded state.
+     await applyDnr(this.dnr,desiredDnr(settings,[]));
+   }
    if(raw===undefined)await this.store.set({[SETTINGS_KEY]:settings});
    if(journal!==undefined)await this.store.remove(JOURNAL_KEY);
  }
@@ -82,9 +88,13 @@ export class Coordinator{
        await this.initialize();
        const s=readSettings(await this.store.get(SETTINGS_KEY));
        const actual=await snapshotDnr(this.dnr);
-       const matching=fingerprint(actual)===fingerprint(desiredDnr(s));
+       const full=desiredDnr(s);
+       const matching=fingerprint(actual)===fingerprint(full);
+       const missingExpansion=full.enabledRulesets.filter(id=>OPTIONAL_IDS.includes(id)&&!actual.enabledRulesets.includes(id));
+       const coreMatching=fingerprint(actual)===fingerprint(desiredDnr(s,actual.enabledRulesets));
+       const documentMode=!coreMatching?'partial':s.protectionMode==='paused'||hostname&&isAllowed(hostname,s.sites)?'paused':'enabled';
        return {ok:true,revision:s.revision,value:{settings:s,actual,matching,sourceMode:'synthetic-fixture',
-         effectiveMode:!matching?'partial':s.protectionMode==='paused'||hostname&&isAllowed(hostname,s.sites)?'paused':'enabled',
+         effectiveMode:matching?documentMode:'partial',documentMode,missingExpansion,
          documentStatus:'reload-required'}};
      }catch{return failure('recovery_required');}
    });
@@ -105,14 +115,20 @@ export class Coordinator{
      if(old.revision!==m.expectedRevision)return failure('revision_conflict');
      let next:SettingsV1;
      try{next=candidateSettings(old,m);}catch{return failure('invalid_candidate',false);}
-     const oldDnr=desiredDnr(old),nextDnr=desiredDnr(next);
+     let previousOptional:string[];
+     try{previousOptional=(await snapshotDnr(this.dnr)).enabledRulesets.filter(id=>OPTIONAL_IDS.includes(id));}
+     catch{return failure('recovery_required');}
+     const nextOptional=m.type==='SET_SOURCE_ENABLED'&&m.enabled
+       ?[...previousOptional,...STATIC_GROUPS.filter(group=>!group.core&&group.source===m.sourceId).map(group=>group.id)]
+       :previousOptional;
+     const oldDnr=desiredDnr(old,previousOptional),nextDnr=desiredDnr(next,nextOptional);
      const j:Journal={transactionId:m.requestId,expectedRevision:m.expectedRevision,oldSettings:old,candidateSettings:next,
        oldDnrFingerprint:fingerprint(oldDnr),desiredDnrFingerprint:fingerprint(nextDnr),phase:'prepared'};
      try{await this.store.set({[JOURNAL_KEY]:j});}catch{this.initializing=undefined;return failure('journal_write_failed');}
      try{
        await applyDnr(this.dnr,nextDnr);
        await this.store.set({[SETTINGS_KEY]:next,[LAST_KEY]:{id:m.requestId,signature,revision:next.revision}});
-     }catch{
+     }catch(error){
        // Settings commit may have succeeded before a transport failure. Determine committed
        // revision before rollback; retain journal if state cannot be conclusively read.
        try{
@@ -126,7 +142,7 @@ export class Coordinator{
          await applyDnr(this.dnr,oldDnr);
          await this.store.remove(JOURNAL_KEY);
        }catch{this.initializing=undefined;return failure('partial_recovery_required');}
-       return failure('transaction_failed');
+       return failure(error instanceof StaticUpdateError?error.message:'transaction_failed');
      }
      // Journal cleanup failure is safe: future reconciliation reads committed settings.
      try{await this.store.remove(JOURNAL_KEY);}catch{this.initializing=undefined;}

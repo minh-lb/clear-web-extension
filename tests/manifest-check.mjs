@@ -13,8 +13,18 @@ test('TC-BUILD-002 Chrome MV3 foundation uses only approved permissions', () => 
   assert.notEqual(m.content_scripts[0].all_frames, true);
   assert.equal(m.content_scripts[0].css, undefined);
   assert.equal(m.name, "Clear Web Extension (Development)");
-  assert.deepEqual(m.declarative_net_request.rule_resources.map(r=>r.id).sort(), ["ads-core","privacy-core","vn-core"]);
-  for (const r of m.declarative_net_request.rule_resources) assert.ok(JSON.parse(readFileSync(new URL(r.path, file))).length);
+  assert.deepEqual(m.declarative_net_request.rule_resources.map(r=>r.id).sort(), ["ads-core","ads-optional","privacy-core","vn-core"]);
+  const report=JSON.parse(readFileSync(new URL("rules/compilation-report.json",file)));
+  let coreCount=0;
+  for (const r of m.declarative_net_request.rule_resources) {
+    const [source,group]=r.id.split("-");
+    const count=JSON.parse(readFileSync(new URL(r.path,file))).length;
+    assert.ok(count>0);
+    assert.equal(count,report.sources.find(s=>s.id===source).counts[group]);
+    if(group==="core")coreCount+=count;
+    assert.equal(r.enabled, r.id.endsWith("-core"));
+  }
+  assert.ok(coreCount<=30000);
   assert.ok(m.action.default_popup);
   assert.ok(m.options_ui.page);
 });
