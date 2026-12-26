@@ -1,0 +1,7 @@
+@import "tailwindcss";
+:root { color-scheme: light dark; font: 15px system-ui, sans-serif; }
+body { margin: 0; min-width: 340px; }
+main { padding: 20px; }
+h1 { font-size: 1.35rem; }
+button, input, select { font: inherit; }
+:focus-visible { outline: 2px solid #1b87d9; outline-offset: 2px; }
