@@ -2,7 +2,7 @@ import { Coordinator, type StoragePort } from '../lib/coordinator';
 import type { DnrPort } from '../lib/dnr';
 import { authorize, canonicalHost, parseRequest, SOURCE_IDS, type SourceId, type Result, type SettingsV1 } from '../lib/contracts';
 import { CosmeticIndex } from '../lib/cosmetics';
-import {DocumentExemptions,networkDocumentUrl} from '../lib/document-exemptions';
+import {DocumentExemptions} from '../lib/document-exemptions';
 import {validateCustomDraft,selectorsForHost} from '../lib/custom-rules';
 import {buildCss} from '../lib/selector-css';
 import {downloadSupplemental} from '../lib/supplemental';
@@ -104,13 +104,14 @@ export default defineBackground({
          if(r.type==='GET_DOCUMENT_POLICY'){
            const id=sender.tab?.id;
            const current=id===undefined?undefined:await tabUrl(id);
-           if(!current||networkDocumentUrl(current)!==networkDocumentUrl(new URL(sender.url!)))return fail('unsupported_document');
+           const documentUrl=new URL(sender.url!);
+           if(!current||current.origin!==documentUrl.origin)return fail('unsupported_document');
            const host=canonicalHost(current.hostname);
            const result=await control.status(host);
            if(!result.ok)return result;
            const v=result.value as {documentMode:string;missingExpansion:string[];settings:SettingsV1;actual:{enabledRulesets:string[]}};
            const enabledSourceIds=v.settings.sources.filter(source=>source.enabled&&v.actual.enabledRulesets.includes(source.id+'-core')).map(source=>source.id);
-           const sourceExempt=v.documentMode==='enabled'&&(await getDocumentExemptions()).matches(current,enabledSourceIds);
+           const sourceExempt=v.documentMode==='enabled'&&(await getDocumentExemptions()).matches(documentUrl,enabledSourceIds);
            const policy=v.documentMode==='enabled'&&!sourceExempt?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
            const selected=v.documentMode==='enabled'?[...new Set([...selectorsForHost(v.settings.customRules,host),...policy.selectors])]:[];
            const rendered=buildCss(selected,()=>true);
