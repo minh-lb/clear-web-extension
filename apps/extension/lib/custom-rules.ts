@@ -52,7 +52,7 @@ export function toNetworkRule(rule:CustomRule):Rule{
  if(rule.kind!=='network')throw Error('not_network_rule');
  return {id:rule.id,priority:rule.action==='allow'?PRIORITY.customAllow:PRIORITY.customBlock,
    action:{type:rule.action as Rule['action']['type']},
-   condition:{urlFilter:rule.pattern,resourceTypes:rule.resourceTypes as chrome.declarativeNetRequest.ResourceType[],...(rule.initiator?{initiatorDomains:[rule.initiator]}:{})}};
+   condition:{urlFilter:rule.pattern,...(!rule.pattern.startsWith('||')?{isUrlFilterCaseSensitive:true}:{}),resourceTypes:rule.resourceTypes as chrome.declarativeNetRequest.ResourceType[],...(rule.initiator?{initiatorDomains:[rule.initiator]}:{})}};
 }
 export function selectorsForHost(rules:readonly CustomRule[],hostname:string):string[]{
  return rules.flatMap(r=>r.kind==='cosmetic'&&r.hostname===hostname?[r.selector]:[]);

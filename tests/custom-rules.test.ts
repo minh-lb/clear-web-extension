@@ -29,3 +29,8 @@ test('migration preserves older settings, bounds custom ownership and duplicate 
  expect(()=>readSettings({...s,customRules:[custom,custom]})).toThrow();
  expect(()=>parseRequest({type:'ADD_CUSTOM_RULE',draft:{...network,resourceTypes:['main_frame']},requestId:'x',expectedRevision:0})).toThrow();
 });
+
+test('exact URL rule preserves normalized host and case-sensitive path/query',()=>{
+ const rule=toNetworkRule({...validateCustomDraft({...network,pattern:'|https://FOO.test/Path?Key=Value|'}),id:2000} as never);
+ expect(rule.condition).toMatchObject({urlFilter:'|https://foo.test/Path?Key=Value|',isUrlFilterCaseSensitive:true});
+});
