@@ -24,6 +24,8 @@ export type Request =
   | {type:'START_PICKER';tabId:number}
   | {type:'GET_PICKER';tabId:number}
   | {type:'CANCEL_PICKER';tabId:number}
+  | {type:'ADVANCED_REPORT';code:'procedural_budget'|'scriptlet_error'}
+  | {type:'CLEAR_DIAGNOSTICS'}
   | PickerResult
   | ({type:'CONFIRM_PICKER';tabId:number;token:string}&Mutation)
   | ({type:'ADD_CUSTOM_RULE';draft:CustomDraft}&Mutation)
@@ -96,7 +98,8 @@ export function parseRequest(value:unknown): Request {
   const keys=['type','requestId','expectedRevision'];
   const tab = () => {if(r.tabId !== undefined && !int(r.tabId)) throw new Error('invalid_message');};
   if(r.type==='GET_STATUS'){exactKeys(r,['type','tabId']);tab(); return r as Request;}
-  if(r.type==='GET_DOCUMENT_POLICY'||r.type==='GET_DIAGNOSTICS'){exactKeys(r,['type']);return r as Request;}
+  if(r.type==='ADVANCED_REPORT'){exactKeys(r,['type','code']);if(r.code!=='procedural_budget'&&r.code!=='scriptlet_error')throw Error('invalid_message');return r as Request;}
+  if(r.type==='GET_DOCUMENT_POLICY'||r.type==='GET_DIAGNOSTICS'||r.type==='CLEAR_DIAGNOSTICS'){exactKeys(r,['type']);return r as Request;}
   if(r.type==='START_PICKER'||r.type==='GET_PICKER'||r.type==='CANCEL_PICKER'){exactKeys(r,['type','tabId']);if(!int(r.tabId))throw Error('invalid_message');return r as Request;}
   if(r.type==='PICKER_RESULT'){exactKeys(r,['type','token','selector','count','truncated']);if(typeof r.token!=='string'||!r.token||r.token.length>128||!int(r.count)||r.count>100||!bool(r.truncated)||!(r.selector===null?r.count===0:safeSelector(r.selector)&&r.count>0))throw Error('invalid_message');return r as Request;}
   if(r.type==='VALIDATE_CUSTOM_RULE'){exactKeys(r,['type','draft']);validateCustomDraft(r.draft);return r as Request;}
@@ -120,7 +123,7 @@ export function authorize(request: Request,sender:Sender,id:string):boolean{
   if(sender.id!==id||!sender.url)return false;
   try{
     const url=new URL(sender.url), own=url.protocol==='chrome-extension:' && url.hostname===id && ['/popup.html','/options.html'].includes(url.pathname);
-    if(request.type==='GET_DOCUMENT_POLICY'||request.type==='PICKER_RESULT'){
+    if(request.type==='GET_DOCUMENT_POLICY'||request.type==='PICKER_RESULT'||request.type==='ADVANCED_REPORT'){
       if(sender.frameId!==0||sender.tab?.id===undefined||!sender.tab.url)return false;
       const top=new URL(sender.tab.url);
       return ['http:','https:'].includes(url.protocol)&&url.origin===top.origin;

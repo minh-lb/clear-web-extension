@@ -1,3 +1,5 @@
+import {runProcedures,ScriptletSession} from '../lib/advanced-dom';
+import {selectCatalog} from '../lib/advanced-policy';
 import {startPicker} from '../lib/picker-dom';
 import { buildCss } from '../lib/selector-css';
 
@@ -9,7 +11,10 @@ export default defineContentScript({
    let generation=0;
    let latestRevision=-1;
    let style:HTMLStyleElement|undefined;
-   const clear=()=>{style?.remove();style=undefined;};
+   const scriptlets=new ScriptletSession();
+   let stopProcedures:(()=>void)|undefined;
+   const clear=()=>{style?.remove();style=undefined;stopProcedures?.();stopProcedures=undefined;};
+   const report=(code:'procedural_budget'|'scriptlet_error')=>{void chrome.runtime.sendMessage({type:'ADVANCED_REPORT',code}).catch(()=>undefined);};
    async function refresh(){
      const requestGeneration=++generation;
      clear();
@@ -20,9 +25,12 @@ export default defineContentScript({
          new Promise<never>((_,reject)=>{timeout=setTimeout(()=>reject(Error('policy_timeout')),2000);})
        ]);
        const policy=result?.value;
-       if(requestGeneration!==generation||result?.ok!==true||!Number.isSafeInteger(policy?.revision)||policy.revision<latestRevision)return;
+       if(requestGeneration!==generation)return;
+       if(result?.ok!==true||!Number.isSafeInteger(policy?.revision)||policy.revision<latestRevision){scriptlets.stop();return;}
        latestRevision=policy.revision;
-       if(policy.effectiveMode!=='enabled'||!Array.isArray(policy.cosmeticSelectorGroups)||policy.cosmeticSelectorGroups.length>8000)return;
+       if(policy.effectiveMode!=='enabled'||!Array.isArray(policy.cosmeticSelectorGroups)||policy.cosmeticSelectorGroups.length>8000){scriptlets.stop();return;}
+       const advanced=selectCatalog(location.hostname,policy.scriptletIds,policy.proceduralIds);
+       try{scriptlets.apply(advanced.scriptlets);stopProcedures=runProcedures(advanced.procedures,()=>report('procedural_budget'));}catch{scriptlets.stop();stopProcedures?.();report('scriptlet_error');}
        const css=buildCss(policy.cosmeticSelectorGroups,s=>CSS.supports('selector('+s+')')).css;
        if(!css)return;
        const insert=()=>{
@@ -33,7 +41,7 @@ export default defineContentScript({
          document.documentElement.append(owned);style=owned;
        };
        if(document.documentElement)insert();else document.addEventListener('DOMContentLoaded',insert,{once:true});
-     }catch{/* No confirmed policy: no CSS. */}
+     }catch{if(requestGeneration===generation)scriptlets.stop();/* No confirmed policy: no CSS. */}
      finally{if(timeout!==undefined)clearTimeout(timeout);}
    }
    let stopPicker:(()=>void)|undefined;
@@ -48,6 +56,7 @@ export default defineContentScript({
      if(message?.type!=='POLICY_INVALIDATE'||!Number.isSafeInteger(message.revision)||message.revision<latestRevision)return;
      latestRevision=message.revision;void refresh();
    });
+   window.addEventListener('pagehide',()=>{clear();scriptlets.stop();});
    window.addEventListener('pageshow',event=>{if(event.persisted)void refresh();});
    void refresh();
  }
