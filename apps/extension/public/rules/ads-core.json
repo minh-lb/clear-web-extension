@@ -1,0 +1,40 @@
+[
+  {
+    "action": {
+      "type": "block"
+    },
+    "condition": {
+      "resourceTypes": [
+        "font",
+        "image",
+        "media",
+        "object",
+        "other",
+        "ping",
+        "script",
+        "stylesheet",
+        "sub_frame",
+        "webbundle",
+        "websocket",
+        "webtransport",
+        "xmlhttprequest"
+      ],
+      "urlFilter": "||ads.example.test^"
+    },
+    "id": 542781093,
+    "priority": 100
+  },
+  {
+    "action": {
+      "type": "allow"
+    },
+    "condition": {
+      "resourceTypes": [
+        "script"
+      ],
+      "urlFilter": "||ads.example.test^*legitimate.js|"
+    },
+    "id": 588975452,
+    "priority": 200
+  }
+]

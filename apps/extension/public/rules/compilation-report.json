@@ -1,0 +1,139 @@
+{
+  "chromeTarget": "chrome121",
+  "compilerVersion": "0.1.0",
+  "crossSourceDuplicates": 0,
+  "lockHash": "1a138732b1a0d409ffc1b088befbb955a5ac63f7d17d972c4552b4f68ad8b3e5",
+  "mode": "fixture",
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "attribution": "Clear Web test data",
+      "counts": {
+        "core": 2,
+        "cosmetics": 1,
+        "deduplicated": 0,
+        "diagnostics": [],
+        "ignored": 1,
+        "invalid": 0,
+        "optional": 0,
+        "parsed": 3,
+        "quotaPruned": 0,
+        "read": 4,
+        "suppressed": 0,
+        "unsupported": 0
+      },
+      "files": [
+        {
+          "bytes": 680,
+          "path": "ads-core.json",
+          "sha256": "e4173cb3f8c29e0c2a795e26e78dd47a6543fe991ded441d5cbfc170d797d05f"
+        },
+        {
+          "bytes": 3,
+          "path": "ads-optional.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
+          "bytes": 135,
+          "path": "ads-cosmetics.json",
+          "sha256": "074727a0625b1eb50c74a0c26ba4324ede14a28e49e89d1d1edf3a482b69036d"
+        },
+        {
+          "bytes": 554,
+          "path": "ads-mapping.json",
+          "sha256": "d0a1ea49d19efb09631d68b22cd605641a8f566013dbeb769552774b9b74b897"
+        }
+      ],
+      "id": "ads",
+      "license": "synthetic project fixture",
+      "revision": "fixture-v1",
+      "sha256": "20fbb16250a28674f29a91412767faede30384cd7d54361265efc275b527f43f"
+    },
+    {
+      "attribution": "Clear Web test data",
+      "counts": {
+        "core": 1,
+        "cosmetics": 0,
+        "deduplicated": 0,
+        "diagnostics": [],
+        "ignored": 1,
+        "invalid": 0,
+        "optional": 0,
+        "parsed": 1,
+        "quotaPruned": 0,
+        "read": 2,
+        "suppressed": 0,
+        "unsupported": 0
+      },
+      "files": [
+        {
+          "bytes": 229,
+          "path": "privacy-core.json",
+          "sha256": "60fdebe60490f77f129c9f73c4498a672d674c7c4e14eb0a67b622c38734de04"
+        },
+        {
+          "bytes": 3,
+          "path": "privacy-optional.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
+          "bytes": 3,
+          "path": "privacy-cosmetics.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
+          "bytes": 188,
+          "path": "privacy-mapping.json",
+          "sha256": "a34fbaecd7ba8668486a0ad0c1f2b8ac0ca6b038e023a790c3c62c80f6153dff"
+        }
+      ],
+      "id": "privacy",
+      "license": "synthetic project fixture",
+      "revision": "fixture-v1",
+      "sha256": "e249f6e5c55775d822f8590c410d88453fe054339c665b883f793bfe1b72df0f"
+    },
+    {
+      "attribution": "Clear Web test data",
+      "counts": {
+        "core": 1,
+        "cosmetics": 1,
+        "deduplicated": 0,
+        "diagnostics": [],
+        "ignored": 1,
+        "invalid": 0,
+        "optional": 0,
+        "parsed": 2,
+        "quotaPruned": 0,
+        "read": 3,
+        "suppressed": 0,
+        "unsupported": 0
+      },
+      "files": [
+        {
+          "bytes": 457,
+          "path": "vn-core.json",
+          "sha256": "6c752dfd79a45177f6ef796fe972c1ed8043804a442874159f497019a3b40513"
+        },
+        {
+          "bytes": 3,
+          "path": "vn-optional.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
+          "bytes": 137,
+          "path": "vn-cosmetics.json",
+          "sha256": "94090d399368e945aa327ae7c513b4aba88f4c7ca0db7fc3a4e6deb60a75db6c"
+        },
+        {
+          "bytes": 370,
+          "path": "vn-mapping.json",
+          "sha256": "93300400ec3cf858c4fc2b00fe9f64745b164a45f9a9d8227aa2877f3b8676d4"
+        }
+      ],
+      "id": "vn",
+      "license": "synthetic project fixture",
+      "revision": "fixture-v1",
+      "sha256": "643b79c075674df1b76085c32a3299864a5ac26a8419f1478989b5f901411682"
+    }
+  ]
+}

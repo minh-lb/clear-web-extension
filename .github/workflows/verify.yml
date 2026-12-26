@@ -38,6 +38,7 @@ jobs:
           cargo run --locked --bin filter-cli -- compile --lock filters/fixtures.lock --target chrome121 --out generated-a
           cargo run --locked --bin filter-cli -- compile --lock filters/fixtures.lock --target chrome121 --out generated-b
           diff -r generated-a generated-b
+          for f in apps/extension/public/rules/*.json; do cmp "$f" "generated-a/$(basename "$f")"; done
       - uses: actions/upload-artifact@v4
         with:
           name: synthetic-filter-artifacts

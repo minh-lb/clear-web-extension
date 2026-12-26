@@ -1,0 +1,10 @@
+[
+  {
+    "domains": [
+      "example.test"
+    ],
+    "exception": false,
+    "excludedDomains": [],
+    "selector": ".ad-slot"
+  }
+]

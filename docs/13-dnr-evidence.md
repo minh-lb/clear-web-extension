@@ -1,0 +1,9 @@
+# Native DNR controller (M2 development)
+
+The generated manifest declares three independently switchable static rulesets from synthetic Rust fixture artifacts, not actual EasyList/EasyPrivacy/ABPVN. CI recompiles and verifies the committed fixture JSON byte-for-byte. The manifest name and every UI entry point label the extension as a development build with no production filter lists.
+
+The coordinator serializes mutations by revision, commits desired state and the bounded last-operation record only after DNR readback, writes a prepared journal before mutations, restores committed state on failed cross-API transactions and worker wakes, and leaves unrelated dynamic ownership intact. Browser quota and exact regex support are queried before changing rules. Master pause uses the resource-complete guard ID 1 at priority 2000; site top-frame exemptions use IDs 1000–1999 at priority 1000; source selections remain independent. There is no request logging or automatic navigation. A site setting change requires reload; current document status is conservatively reload-required until M3 supplies policy acknowledgments.
+
+`tests/dnr.test.ts` exercises scope, priorities, concurrent revision conflict, idempotency, rollback, readback mismatch, regex rejection, corrupt settings and reconciliation. `tests/e2e/network.spec.ts` drives the actual unpacked extension against local synthetic domains, including request block/allow exception, source toggle, guard, exact and suffix site exemptions and profile restart. Hosted Chromium job must succeed before claiming native behavior; branded Chrome Stable remains a separate release gate.
+
+Still open: real filter-source compatibility and licensing, source expansion quotas, additional browser corpus (IDN, root-dot, frames, upgrade), COS/M3, UX/M4, P1, performance and release acceptance.

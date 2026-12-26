@@ -1,4 +1,4 @@
 ! Synthetic development fixture. Not EasyList.
 ||ads.example.test^
-@@||ads.example.test/legitimate.js|$script
+@@||ads.example.test^*legitimate.js|$script
 example.test##.ad-slot
