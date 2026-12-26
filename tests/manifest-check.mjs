@@ -1,0 +1,17 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const file = new URL('../apps/extension/.output/chrome-mv3/manifest.json', import.meta.url);
+test('TC-BUILD-002 Chrome MV3 foundation uses only approved permissions', () => {
+  const m = JSON.parse(readFileSync(file));
+  assert.equal(m.manifest_version, 3);
+  assert.equal(m.minimum_chrome_version, '121');
+  assert.deepEqual(m.permissions.sort(), ['declarativeNetRequest', 'storage']);
+  assert.deepEqual(m.host_permissions.sort(), ['http://*/*', 'https://*/*']);
+  assert.equal(m.background.type, 'module');
+  assert.equal(m.content_scripts[0].run_at, 'document_start');
+  assert.notEqual(m.content_scripts[0].all_frames, true);
+  assert.equal(m.content_scripts[0].css, undefined);
+  assert.ok(m.action.default_popup);
+  assert.ok(m.options_ui.page);
+});

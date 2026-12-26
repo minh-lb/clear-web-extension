@@ -1,0 +1,29 @@
+{
+  "name": "clear-web-extension",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@11.25.0",
+  "scripts": {
+    "dev": "cd apps/extension && wxt",
+    "build": "cd apps/extension && wxt build",
+    "prepare": "cd apps/extension && wxt prepare",
+    "typecheck": "tsc --noEmit -p apps/extension/tsconfig.json",
+    "test": "vitest run",
+    "test:manifest": "node --test tests/manifest-check.mjs",
+    "verify": "pnpm typecheck && pnpm test && pnpm build && pnpm test:manifest",
+    "test:e2e": "playwright test"
+  },
+  "dependencies": {
+    "preact": "10.27.2",
+    "tldts": "7.6.10"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/chrome": "0.1.24",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "vitest": "3.2.4",
+    "wxt": "0.21.5"
+  }
+}

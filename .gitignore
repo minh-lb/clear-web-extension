@@ -1,0 +1,8 @@
+node_modules/
+.wxt/
+.output/
+target/
+coverage/
+playwright-report/
+test-results/
+*.zip
