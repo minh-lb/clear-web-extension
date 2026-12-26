@@ -1,6 +1,7 @@
 import { Coordinator, type StoragePort } from '../lib/coordinator';
 import type { DnrPort } from '../lib/dnr';
-import { authorize, canonicalHost, parseRequest, type Result } from '../lib/contracts';
+import { authorize, canonicalHost, parseRequest, SOURCE_IDS, type SourceId, type Result, type SettingsV1 } from '../lib/contracts';
+import { CosmeticIndex } from '../lib/cosmetics';
 
 export default defineBackground({
  type:'module',
@@ -20,6 +21,15 @@ export default defineBackground({
      async remove(key){await restored;await chrome.storage.local.remove(key);}
    };
    const control=new Coordinator(dnr,storage);
+   let cosmetics:Promise<CosmeticIndex>|undefined;
+   function getCosmetics(){
+     cosmetics??=Promise.all(SOURCE_IDS.map(async id=>{
+       const response=await fetch(chrome.runtime.getURL('rules/'+id+'-cosmetics.json'));
+       if(!response.ok)throw Error('fixture_unavailable');
+       return [id,await response.json()] as const;
+     })).then(pairs=>new CosmeticIndex(Object.fromEntries(pairs) as Record<SourceId,unknown>));
+     return cosmetics;
+   }
    const fail=(code:string):Result<never>=>({ok:false,error:{code,message:code,retryable:false}});
    async function tabUrl(id:number):Promise<URL|undefined>{
      try{const tab=await chrome.tabs.get(id);const u=new URL(tab.url??'');return /^https?:$/.test(u.protocol)?u:undefined;}catch{return undefined;}
@@ -41,8 +51,10 @@ export default defineBackground({
            const host=canonicalHost(current.hostname);
            const result=await control.status(host);
            if(!result.ok)return result;
-           const v=result.value as {effectiveMode:string};
-           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.effectiveMode,enabledSourceIds:[],cosmeticSelectorGroups:[]}};
+           const v=result.value as {effectiveMode:string;settings:SettingsV1;actual:{enabledRulesets:string[]}};
+           const enabledSourceIds=v.settings.sources.filter(source=>source.enabled&&v.actual.enabledRulesets.includes(source.id+'-core')).map(source=>source.id);
+           const policy=v.effectiveMode==='enabled'?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
+           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.effectiveMode,enabledSourceIds,cosmeticSelectorGroups:policy.selectors,partial:policy.partial}};
          }
          if(r.type==='SET_SITE_ALLOWLIST'){
            const popup=new URL(sender.url!).pathname==='/popup.html';
@@ -51,6 +63,7 @@ export default defineBackground({
          }
          const result=await control.mutate(r);
          if(result.ok&&r.type!=='SET_LANGUAGE'){
+           void cosmetics?.then(index=>index.clearCache()).catch(()=>undefined);
            try{const tabs=await chrome.tabs.query({});
            await Promise.allSettled(tabs.filter(tab=>tab.id!==undefined).map(tab=>chrome.tabs.sendMessage(tab.id!,{type:'POLICY_INVALIDATE',revision:result.revision})));}catch{/* Committed state remains authoritative; UI requires reload. */}
          }
