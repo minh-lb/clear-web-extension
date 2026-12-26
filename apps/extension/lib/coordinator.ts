@@ -1,5 +1,6 @@
 import { canonicalHost, isAllowed, readSettings, SETTINGS_KEY,JOURNAL_KEY, type Request, type Result, type SettingsV1 } from './contracts';
 import { applyDnr, desiredDnr, fingerprint, snapshotDnr, type DnrPort } from './dnr';
+import {validateCustomDraft} from './custom-rules';
 const LAST_KEY='clearweb.lastOperation.v1';
 type Mutation=Extract<Request,{requestId:string}>;
 type Journal={
@@ -18,6 +19,13 @@ function candidateSettings(old:SettingsV1,m:Mutation):SettingsV1{
  if(m.type==='SET_GLOBAL_MODE')next.protectionMode=m.mode;
  else if(m.type==='SET_SOURCE_ENABLED')next.sources=next.sources.map(s=>s.id===m.sourceId?{...s,enabled:m.enabled}:s);
  else if(m.type==='SET_LANGUAGE')next.language=m.language;
+ else if(m.type==='SET_ADVANCED')next.advancedFilteringEnabled=m.enabled;
+ else if(m.type==='REMOVE_CUSTOM_RULE')next.customRules=next.customRules.filter(r=>r.id!==m.id);
+ else if(m.type==='ADD_CUSTOM_RULE'){
+   if(next.customRules.length>=500)throw Error('custom_limit');
+   const ids=new Set(next.customRules.map(r=>r.id));let id=2000;while(ids.has(id))id++;
+   next.customRules.push({...validateCustomDraft(m.draft),id});
+ }
  else if(m.type==='SET_SITE_ALLOWLIST'){
    const hostname=canonicalHost(m.hostname);
    const existing=next.sites.find(s=>s.hostname===hostname);

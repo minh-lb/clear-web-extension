@@ -2,6 +2,8 @@ import { Coordinator, type StoragePort } from '../lib/coordinator';
 import type { DnrPort } from '../lib/dnr';
 import { authorize, canonicalHost, parseRequest, SOURCE_IDS, type SourceId, type Result, type SettingsV1 } from '../lib/contracts';
 import { CosmeticIndex } from '../lib/cosmetics';
+import {validateCustomDraft,selectorsForHost} from '../lib/custom-rules';
+import {buildCss} from '../lib/selector-css';
 
 export default defineBackground({
  type:'module',
@@ -44,6 +46,7 @@ export default defineBackground({
          if(!authorize(r,sender,chrome.runtime.id))return fail('not_authorized');
          if(r.type==='GET_STATUS')return control.status(r.tabId===undefined?undefined:await tabHost(r.tabId));
          if(r.type==='GET_DIAGNOSTICS')return control.status();
+         if(r.type==='VALIDATE_CUSTOM_RULE'){const valid=validateCustomDraft(r.draft);return {ok:true,revision:0,value:valid};}
          if(r.type==='GET_DOCUMENT_POLICY'){
            const id=sender.tab?.id;
            const current=id===undefined?undefined:await tabUrl(id);
@@ -54,7 +57,9 @@ export default defineBackground({
            const v=result.value as {effectiveMode:string;settings:SettingsV1;actual:{enabledRulesets:string[]}};
            const enabledSourceIds=v.settings.sources.filter(source=>source.enabled&&v.actual.enabledRulesets.includes(source.id+'-core')).map(source=>source.id);
            const policy=v.effectiveMode==='enabled'?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
-           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.effectiveMode,enabledSourceIds,cosmeticSelectorGroups:policy.selectors,partial:policy.partial}};
+           const selected=v.effectiveMode==='enabled'?[...new Set([...selectorsForHost(v.settings.customRules,host),...policy.selectors])]:[];
+           const rendered=buildCss(selected,()=>true);
+           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.effectiveMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:policy.partial||rendered.partial}};
          }
          if(r.type==='SET_SITE_ALLOWLIST'){
            const popup=new URL(sender.url!).pathname==='/popup.html';

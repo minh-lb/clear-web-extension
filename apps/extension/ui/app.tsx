@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import {canonicalHost,readSettings,type Request,type Language,type SourceId} from '../lib/contracts';
 import {classifyTab,locale,siteScope,summary,type RuntimeStatus,type TabSite} from './model';
 import {en,vi,type Key} from './messages';
+import {CustomEditor} from './custom-editor';
 type Mutation=Extract<Request,{requestId:string}>;
 type Payload=Mutation extends infer U?U extends Mutation?Omit<U,'requestId'|'expectedRevision'>:never:never;
 function SymbolIcon(){return <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 21 6v6c0 5.5-8 9-9 10-1-.7-9-4.5-9-10V6l9-4Z" fill="currentColor" opacity=".2"/><path d="M12 2 21 6v6c0 5.5-8 9-9 10-1-.7-9-4.5-9-10V6l9-4Z" stroke="currentColor" stroke-width="1.7"/><path d="m7.5 12 3 3 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>;}
@@ -72,7 +73,7 @@ export function App({popup}:{popup:boolean}){
  }
  function exportDiagnostics(){
    if(!status)return;
-   const data={schemaVersion:1,sourceMode:status.sourceMode,revision:status.settings.revision,matching:status.matching,enabledRulesets:status.actual.enabledRulesets,controlRuleCount:status.actual.controls.length,siteExceptionCount:status.settings.sites.length};
+   const data={schemaVersion:1,sourceMode:status.sourceMode,revision:status.settings.revision,matching:status.matching,enabledRulesets:status.actual.enabledRulesets,controlRuleCount:status.actual.controls.length,siteExceptionCount:status.settings.sites.length,customRuleCount:status.settings.customRules.length};
    const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='clear-web-diagnostics.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  return <main class={popup?'popup-shell':'options-shell'}>
@@ -99,6 +100,7 @@ export function App({popup}:{popup:boolean}){
          {!setting.sites.length&&<p class="muted">{text('empty')}</p>}
        </Card>
        <Card id="filters"><h2>{text('sources')}</h2>{setting.sources.map(s=><div class="source" key={s.id}><Switch label={text(s.id as SourceId)} checked={s.enabled} disabled={disabled} onChange={enabled=>void change({type:'SET_SOURCE_ENABLED',sourceId:s.id,enabled})}/><small>{text('fixture')} · fixture-v1 · {status.actual.enabledRulesets.includes(s.id+'-core')?text('on'):text('off')}</small></div>)}</Card>
+       <CustomEditor rules={setting.customRules} text={text} disabled={disabled} add={draft=>change({type:'ADD_CUSTOM_RULE',draft})} remove={id=>change({type:'REMOVE_CUSTOM_RULE',id})}/>
        <Card id="diagnostics"><h2>{text('diagnostics')}</h2><p role="status" class={status.matching?'good':'error'}>{text(status.matching?'match':'mismatch')}</p><p class="muted">{text('counter')}</p><p class="muted">{text('activeSources')}: {status.actual.enabledRulesets.length} / 3</p><button class="secondary" onClick={exportDiagnostics}>{text('export')}</button></Card>
        <Card id="about"><h2>{text('about')}</h2><p>{text('version')}: {chrome.runtime.getManifest().version}</p><p>{text('privacyNote')}</p><p>{text('licenses')}</p><p>{text('permissionNote')}</p></Card>
      </>}

@@ -25,3 +25,4 @@ form{display:grid;gap:6px}.site-list{padding:0;list-style:none;display:grid;gap:
 .metric{display:flex;align-items:center;gap:12px}.metric strong{font-size:1.8rem;letter-spacing:-.06em}.metric span{color:var(--muted)}
 .error{color:var(--error);padding:8px;border-left:3px solid var(--error);font-weight:600}.error button{margin-left:6px}.live,.good{font-size:.9rem;color:var(--primary);font-weight:650}
 @media(max-width:480px){.options-shell{padding:12px}.site-list li{flex-wrap:wrap}}
+.preview{background:var(--soft);padding:12px;border-radius:10px;display:grid;gap:8px}.preview code{overflow-wrap:anywhere;white-space:normal}
