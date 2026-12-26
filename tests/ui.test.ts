@@ -16,7 +16,7 @@ test('inherited suffix exemption is not editable as an exact child exception',()
  expect(siteScope(settings,'notexample.test').allowlisted).toBe(false);
 });
 test('desired and actual state are independent in summary',()=>{
- const status:RuntimeStatus={settings:defaultSettings(),actual:{controls:[],enabledRulesets:['ads-core']},matching:false,sourceMode:'synthetic-fixture',effectiveMode:'partial',documentStatus:'reload-required'};
+ const status:RuntimeStatus={settings:defaultSettings(),actual:{controls:[],enabledRulesets:['ads-core','ads-optional']},matching:false,sourceMode:'synthetic-fixture',effectiveMode:'partial',documentStatus:'reload-required'};
  expect(summary(status,{supported:true,host:'example.test'})).toMatchObject({state:'partial',activeSources:1});
  expect(summary({...status,matching:true,effectiveMode:'enabled'},{supported:false,reason:'scheme'}).state).toBe('unsupported');
  expect(summary({...status,matching:true,effectiveMode:'paused'},{supported:true,host:'example.test'}).state).toBe('paused');

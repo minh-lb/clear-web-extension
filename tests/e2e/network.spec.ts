@@ -10,7 +10,7 @@ test('TC-NET/STATE: native DNR fixture, source toggle, guard and exact/suffix to
  const server=createServer((req,res)=>{
    res.setHeader('Access-Control-Allow-Origin','*');
    res.setHeader('Cache-Control','no-store');
-   if(req.url?.startsWith('/page')){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>fixture</title><p>Benign content</p>');}
+   if(req.url?.startsWith('/page')){res.setHeader('Content-Type','text/html');res.end('<!doctype html><title>fixture</title><p>Benign content</p><div class="ad-slot">Ad fixture</div><div class="quang-cao">VN fixture</div>');}
    else{res.setHeader('Content-Type','application/javascript');res.end('window.fixtureScriptLoaded = true;');}
  });
  await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
@@ -44,14 +44,39 @@ test('TC-NET/STATE: native DNR fixture, source toggle, guard and exact/suffix to
    await nav('example.test');
    expect(await fetchResource('ads.example.test')).toBe(false);
    expect(await fetchResource('notads.example.test')).toBe(true);
+   expect(status.value.actual.enabledRulesets).toContain('ads-optional');
+   expect(await fetchResource('z-extra.example.test')).toBe(false);
+   await mutate(popup,{type:'SET_SOURCE_ENABLED',sourceId:'ads',enabled:false});
+   expect(await fetchResource('z-extra.example.test')).toBe(true);
+   expect(await fetchResource('ads.example.test')).toBe(true);
+   await mutate(popup,{type:'SET_SOURCE_ENABLED',sourceId:'ads',enabled:true});
+   expect(await fetchResource('z-extra.example.test')).toBe(false);
+   expect(await fetchResource('ads.example.test')).toBe(false);
    expect(await allowedScript()).toBe(true);
    expect(await allowedScript('wildcard.js')).toBe(true);
    expect(await fetchResource('tracker.example.test')).toBe(false);
+   await test.step('All eight source selections match native network and cosmetic ownership',async()=>{
+     const sources=[['ads','ads.example.test','.ad-slot'],['privacy','tracker.example.test',null],['vn','quangcao.example.test','.quang-cao']] as const;
+     for(let mask=0;mask<8;mask++){
+       for(const [i,[sourceId]] of sources.entries())await mutate(popup,{type:'SET_SOURCE_ENABLED',sourceId,enabled:Boolean(mask&(1<<i))});
+       const current=await request(popup,{type:'GET_STATUS'});
+       const expected=sources.flatMap(([id],i)=>mask&(1<<i)?[id+'-core',...(id==='ads'?['ads-optional']:[])]:[]).sort();
+       expect(current.value.actual.enabledRulesets).toEqual(expected);
+       for(const [i,[,host,selector]] of sources.entries()){
+         const active=Boolean(mask&(1<<i));
+         expect(await fetchResource(host)).toBe(!active);
+         if(selector)await expect(web.locator(selector))[active?'toBeHidden':'toBeVisible']();
+       }
+       expect(await fetchResource('z-extra.example.test')).toBe(!(mask&1));
+       expect(await fetchResource('notads.example.test')).toBe(true);
+     }
+   });
    await mutate(popup,{type:'SET_SOURCE_ENABLED',sourceId:'privacy',enabled:false});
    expect(await fetchResource('tracker.example.test')).toBe(true);
    expect(await fetchResource('ads.example.test')).toBe(false);
    await mutate(popup,{type:'SET_GLOBAL_MODE',mode:'paused'});
    expect(await fetchResource('ads.example.test')).toBe(true);
+   expect(await fetchResource('z-extra.example.test')).toBe(true);
    await mutate(popup,{type:'SET_GLOBAL_MODE',mode:'enabled'});
    expect(await fetchResource('ads.example.test')).toBe(false);
    await mutate(popup,{type:'SET_SITE_ALLOWLIST',hostname:'example.test',value:true,includeSubdomains:false});

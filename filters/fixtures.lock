@@ -8,8 +8,8 @@
       "license": "synthetic project fixture",
       "attribution": "Clear Web test data",
       "path": "fixtures/ads.txt",
-      "sha256": "ed7621ac9a2bfa6f860ff7b24c48d461ffb27765b045440c25f25a66b898160c",
-      "coreBudget": 10000
+      "sha256": "bb32202f5d5eff26a58c31184a2f524f66d20ae50720bf4b0e5e0033c8383eb4",
+      "coreBudget": 3
     },
     {
       "id": "privacy",
