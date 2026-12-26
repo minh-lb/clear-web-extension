@@ -42,7 +42,20 @@ fn limited(path: &Path, limit: usize) -> Result<Vec<u8>, String> {
     Ok(bytes)
 }
 fn write_json(base: &Path, name: &str, v: &impl serde::Serialize) -> Result<Value, String> {
-    let mut bytes = serde_json::to_vec_pretty(v).map_err(|e| e.to_string())?;
+    write_json_as(base, name, v, false)
+}
+fn write_json_as(
+    base: &Path,
+    name: &str,
+    v: &impl serde::Serialize,
+    compact: bool,
+) -> Result<Value, String> {
+    let mut bytes = if compact {
+        serde_json::to_vec(v)
+    } else {
+        serde_json::to_vec_pretty(v)
+    }
+    .map_err(|e| e.to_string())?;
     bytes.push(b'\n');
     fs::write(base.join(name), &bytes).map_err(|e| e.to_string())?;
     Ok(json!({"path":name,"sha256":digest(&bytes),"bytes":bytes.len()}))
@@ -110,6 +123,7 @@ fn run() -> Result<(), String> {
         let mut resources = Vec::new();
         let mut reports = Vec::new();
         let mut registry = Vec::new();
+        let compact = lock.mode == "local-candidate";
         for s in &compiled.sources {
             let core = format!("{}-core.json", s.id);
             let optional = format!("{}-optional.json", s.id);
@@ -124,12 +138,12 @@ fn run() -> Result<(), String> {
                 .filter_map(|r| r["condition"]["urlFilter"].as_str())
                 .collect();
             let files = vec![
-                write_json(&tmp, &core, &s.core)?,
-                write_json(&tmp, &optional, &s.optional)?,
-                write_json(&tmp, &css, &s.cosmetics)?,
-                write_json(&tmp, &document, &document_patterns)?,
-                write_json(&tmp, &guards, &s.cosmetic_guards)?,
-                write_json(&tmp, &map, &s.mapping)?,
+                write_json_as(&tmp, &core, &s.core, compact)?,
+                write_json_as(&tmp, &optional, &s.optional, compact)?,
+                write_json_as(&tmp, &css, &s.cosmetics, compact)?,
+                write_json_as(&tmp, &document, &document_patterns, compact)?,
+                write_json_as(&tmp, &guards, &s.cosmetic_guards, compact)?,
+                write_json_as(&tmp, &map, &s.mapping, compact)?,
             ];
             resources.push(json!({"id":format!("{}-core",s.id),"enabled":true,"path":core}));
             if !s.optional.is_empty() {

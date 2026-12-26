@@ -56,8 +56,10 @@ test('Pinned local candidate: real native rule groups, quota, blocking, cosmetic
    for(const sourceId of ['ads','privacy','vn'])await mutate({type:'SET_SOURCE_ENABLED',sourceId,enabled:false});
    expect((await status()).value.actual.enabledRulesets).toEqual([]);
    const quotaAfter=await ui.evaluate(()=>chrome.declarativeNetRequest.getAvailableStaticRuleCount());
+   const loadedCount=registry.sources.reduce((n:number,s:{id:string;core:number;optional:number})=>n+(nativeUsed.includes(s.id+'-core')?s.core:0)+(nativeUsed.includes(s.id+'-optional')?s.optional:0),0);
+   expect(quotaAfter-quotaBefore).toBe(loadedCount);
    for(const host of ['ad.doubleclick.net','a8.emeao.jp','apinas.nct.vn'])expect(await fetchAsset(page,host)).toBe(true);
    await expect(page.locator('#AC_ad')).toBeVisible();
-   console.log(JSON.stringify({mode:'local-candidate',browser:context.browser()?.version(),coreRules:coreSum,enabledGroups:nativeUsed.sort(),missingExpansion:init.value.missingExpansion,availableQuotaBefore:quotaBefore,availableQuotaAfter:quotaAfter}));
+   console.log(JSON.stringify({mode:'local-candidate',browser:context.browser()?.version(),coreRules:coreSum,loadedCount,enabledGroups:nativeUsed.sort(),missingExpansion:init.value.missingExpansion,availableQuotaBefore:quotaBefore,availableQuotaAfter:quotaAfter}));
  }finally{await context.close();await rm(profile,{recursive:true,force:true});await new Promise<void>(r=>server.close(()=>r()));}
 });
