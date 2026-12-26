@@ -3,6 +3,7 @@ import type { DnrPort } from '../lib/dnr';
 import { authorize, canonicalHost, parseRequest, SOURCE_IDS, type SourceId, type Result, type SettingsV1 } from '../lib/contracts';
 import { CosmeticIndex } from '../lib/cosmetics';
 import {DocumentExemptions} from '../lib/document-exemptions';
+import {CosmeticGuards} from '../lib/cosmetic-guards';
 import {validateCustomDraft,selectorsForHost} from '../lib/custom-rules';
 import {buildCss} from '../lib/selector-css';
 import {downloadSupplemental} from '../lib/supplemental';
@@ -48,6 +49,15 @@ export default defineBackground({
        return [id,await response.json()] as const;
      })).then(pairs=>new CosmeticIndex(Object.fromEntries(pairs) as Record<SourceId,unknown>));
      return cosmetics;
+   }
+   let guards:Promise<CosmeticGuards>|undefined;
+   function getCosmeticGuards(){
+     guards??=Promise.all(SOURCE_IDS.map(async id=>{
+       const response=await fetch(chrome.runtime.getURL('rules/'+id+'-cosmetic-guards.json'));
+       if(!response.ok)throw Error('cosmetic_guard_data_unavailable');
+       return [id,await response.json()] as const;
+     })).then(pairs=>new CosmeticGuards(Object.fromEntries(pairs) as Record<SourceId,unknown>));
+     return guards;
    }
    let documents:Promise<DocumentExemptions>|undefined;
    function getDocumentExemptions(){
@@ -112,7 +122,8 @@ export default defineBackground({
            const v=result.value as {documentMode:string;missingExpansion:string[];settings:SettingsV1;actual:{enabledRulesets:string[]}};
            const enabledSourceIds=v.settings.sources.filter(source=>source.enabled&&v.actual.enabledRulesets.includes(source.id+'-core')).map(source=>source.id);
            const sourceExempt=v.documentMode==='enabled'&&(await getDocumentExemptions()).matches(documentUrl,enabledSourceIds);
-           const policy=v.documentMode==='enabled'&&!sourceExempt?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
+           const mask=v.documentMode==='enabled'&&!sourceExempt?(await getCosmeticGuards()).mask(documentUrl,enabledSourceIds):{generic:false,specific:false};
+           const policy=v.documentMode==='enabled'&&!sourceExempt?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision,mask):{selectors:[],partial:false};
            const selected=v.documentMode==='enabled'?[...new Set([...selectorsForHost(v.settings.customRules,host),...policy.selectors])]:[];
            const rendered=buildCss(selected,()=>true);
            return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.documentMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:v.missingExpansion.length>0||policy.partial||rendered.partial,...advancedPolicy(host,v.settings.advancedFilteringEnabled,v.documentMode,sourceExempt?[]:enabledSourceIds)}};

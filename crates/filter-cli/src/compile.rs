@@ -1,6 +1,6 @@
 use crate::{Parsed, parse};
 use serde::Serialize;
-use serde_json::Value;
+use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -55,6 +55,7 @@ pub struct SourceOutput {
     pub core: Vec<Value>,
     pub optional: Vec<Value>,
     pub cosmetics: Vec<Value>,
+    pub cosmetic_guards: Vec<Value>,
     pub mapping: Vec<Mapping>,
     pub report: Report,
 }
@@ -96,6 +97,63 @@ struct Suppress {
     cosmetics: bool,
     generic_cosmetics: bool,
     specific_cosmetics: bool,
+}
+// Conservative runtime masks retain the exception site boundary instead of dropping hides globally.
+// All mask patterns are inert data; unknown forms continue to fall back to global suppression.
+fn scoped_cosmetic_guard(line: &str, reason: &str) -> Option<Value> {
+    if reason.starts_with("cosmetic") {
+        let (scope, _) = line.split_once("#@#")?;
+        let (include, _) = crate::scopes(scope, ',')?;
+        return (!include.is_empty())
+            .then(|| json!({"kind":"all","match":"suffix","values":include}));
+    }
+    let (pattern, options) = line.strip_prefix("@@")?.split_once('$')?;
+    let mods: Vec<_> = options.split(',').collect();
+    let kind = if mods.contains(&"elemhide") {
+        "all"
+    } else if mods.contains(&"generichide") && !mods.contains(&"specifichide") {
+        "generic"
+    } else if mods.contains(&"specifichide") && !mods.contains(&"generichide") {
+        "specific"
+    } else {
+        return None;
+    };
+    if !mods.iter().all(|m| {
+        matches!(*m, "generichide" | "specifichide" | "elemhide") || m.starts_with("domain=")
+    }) {
+        return None;
+    }
+    if pattern.is_empty() {
+        let value = mods.iter().find_map(|m| m.strip_prefix("domain="))?;
+        let (include, _) = crate::scopes(value, '|')?;
+        return (!include.is_empty())
+            .then(|| json!({"kind":kind,"match":"suffix","values":include}));
+    }
+    if let Some(body) = pattern.strip_prefix("||") {
+        let prefix = body.split(['^', '/', '*', ':', '?']).next()?;
+        if prefix.is_empty()
+            || prefix.len() > 253
+            || !prefix
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'-')
+        {
+            return None;
+        }
+        // Host prefix also covers ambiguous/no-separator anchors and trailing wildcard TLD;
+        // deliberately overinclusive rather than ignoring an applicable exception.
+        return Some(json!({"kind":kind,"match":"prefix","values":[prefix.to_ascii_lowercase()]}));
+    }
+    if pattern.starts_with("://")
+        && pattern.len() <= 128
+        && pattern
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b":/.-".contains(&b))
+    {
+        return Some(
+            json!({"kind":kind,"match":"substring","values":[pattern.to_ascii_lowercase()]}),
+        );
+    }
+    None
 }
 impl Suppress {
     fn network(&self, rule: &Value) -> bool {
@@ -214,6 +272,7 @@ pub fn compile(inputs: &[SourceInput]) -> Result<Compilation, String> {
         let mut report = Report::default();
         let mut candidates = Vec::new();
         let mut cosmetics = Vec::new();
+        let mut cosmetic_guards = BTreeMap::new();
         for (i, line) in s.text.lines().enumerate() {
             let line_no = i + 1;
             report.read += 1;
@@ -223,9 +282,13 @@ pub fn compile(inputs: &[SourceInput]) -> Result<Compilation, String> {
             match parse(line).map_err(|e| format!("{}:{line_no}: {e}", s.id))? {
                 Parsed::Ignored => report.ignored += 1,
                 Parsed::Unsupported { reason, exception } => {
-                    suppression
-                        .record(line, &reason, exception)
-                        .map_err(|e| format!("{}:{line_no}: {e}", s.id))?;
+                    if exception && let Some(guard) = scoped_cosmetic_guard(line, &reason) {
+                        cosmetic_guards.insert(guard.to_string(), guard);
+                    } else {
+                        suppression
+                            .record(line, &reason, exception)
+                            .map_err(|e| format!("{}:{line_no}: {e}", s.id))?;
+                    }
                     report.unsupported += 1;
                     report.diagnostics.push(Diagnostic {
                         line: line_no,
@@ -250,12 +313,12 @@ pub fn compile(inputs: &[SourceInput]) -> Result<Compilation, String> {
                 }
             }
         }
-        staged.push((s, report, candidates, cosmetics));
+        staged.push((s, report, candidates, cosmetics, cosmetic_guards));
     }
     let mut outputs = Vec::new();
     let mut across = BTreeSet::new();
     let mut cross_source_duplicates = 0;
-    for (s, mut report, candidates, cosmetics) in staged {
+    for (s, mut report, candidates, cosmetics, cosmetic_guards) in staged {
         let mut allocated = BTreeSet::new();
         let mut distinct: BTreeMap<String, (Value, u32, Vec<Candidate>)> = BTreeMap::new();
         let mut mapping = Vec::new();
@@ -383,6 +446,7 @@ pub fn compile(inputs: &[SourceInput]) -> Result<Compilation, String> {
             core,
             optional,
             cosmetics,
+            cosmetic_guards: cosmetic_guards.into_values().collect(),
             mapping,
             report,
         });

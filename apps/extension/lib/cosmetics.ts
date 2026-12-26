@@ -1,6 +1,7 @@
 import {canonicalHost,type SourceId} from './contracts';
 export type CosmeticRule={domains:string[];excludedDomains:string[];selector:string;exception:boolean};
 import { safeSelector, buildCss } from './selector-css';
+import type {GuardMask} from './cosmetic-guards';
 export {safeSelector,buildCss} from './selector-css';
 const MAX_SOURCE_RULES=500000;
 const within=(host:string,suffix:string)=>host===suffix||host.endsWith('.'+suffix);
@@ -35,9 +36,9 @@ export class CosmeticIndex{
      }
    }
  }
- forDocument(hostname:string,enabled:readonly SourceId[],revision:number):SelectorPolicy{
+ forDocument(hostname:string,enabled:readonly SourceId[],revision:number,mask:GuardMask={generic:false,specific:false}):SelectorPolicy{
    const host=canonicalHost(hostname);
-   const key=JSON.stringify([revision,host,[...enabled].sort()]);
+   const key=JSON.stringify([revision,host,[...enabled].sort(),mask.generic,mask.specific]);
    const cached=this.cache.get(key);if(cached){this.cache.delete(key);this.cache.set(key,cached);return cached;}
    const hide=new Set<string>(),except=new Set<string>();let partial=false;
    const labels=host.split('.');
@@ -48,6 +49,7 @@ export class CosmeticIndex{
      for(let i=0;i<labels.length;i++)for(const rule of bucket.indexed.get(labels.slice(i).join('.'))??[])rules.add(rule);
      for(const rule of rules){
        if(rule.excludedDomains.some(domain=>within(host,domain)))continue;
+       if(!rule.exception&&(rule.domains.length?mask.specific:mask.generic))continue;
        (rule.exception?except:hide).add(rule.selector);
      }
    }

@@ -7,12 +7,12 @@ import type { AddressInfo } from 'node:net';
 
 test('TC-COS-001/002/003: gated style, source changes, SPA and site pause',async()=>{
  test.setTimeout(60_000);
- const server=createServer((_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><main>Keep</main><div class="ad-slot">Ad fixture</div><div class="quang-cao">VN fixture</div><form id="legitimate"><input></form>');});
+ const server=createServer((_req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><main>Keep</main><div class="ad-slot">Ad fixture</div><div class="quang-cao">VN fixture</div><div class="guard-generic">Generic</div><div class="guard-specific">Specific</div><form id="legitimate"><input></form>');});
  await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));
  const port=(server.address() as AddressInfo).port;
  const profile=await mkdtemp(join(tmpdir(),'clearweb-css-'));
  const extension=resolve('apps/extension/.output/chrome-mv3');
- const context=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,args:[`--disable-extensions-except=${extension}`,`--load-extension=${extension}`,'--host-resolver-rules=MAP example.test 127.0.0.1, MAP notexample.test 127.0.0.1','--no-proxy-server']});
+ const context=await chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,args:[`--disable-extensions-except=${extension}`,`--load-extension=${extension}`,'--host-resolver-rules=MAP *.example.test 127.0.0.1, MAP example.test 127.0.0.1, MAP notexample.test 127.0.0.1','--no-proxy-server']});
  try{
    const worker=context.serviceWorkers()[0]??await context.waitForEvent('serviceworker',{timeout:15000});
    const ui=await context.newPage();await ui.goto(`chrome-extension://${new URL(worker.url()).hostname}/options.html`);
@@ -39,5 +39,8 @@ test('TC-COS-001/002/003: gated style, source changes, SPA and site pause',async
    await mutate({type:'SET_SITE_ALLOWLIST',hostname:'example.test',value:false,includeSubdomains:false});
    await expect(page.locator('.ad-slot')).toBeHidden();await nav('notexample.test');
    await expect(page.locator('.ad-slot')).toBeVisible();await expect(page.locator('.quang-cao')).toBeVisible();
+   await nav('guard.example.test');await expect(page.locator('.guard-generic')).toBeVisible();await expect(page.locator('.guard-specific')).toBeHidden();
+   await nav('guarded.example.test');await expect(page.locator('.guard-generic')).toBeVisible();
+   await mutate({type:'SET_SOURCE_ENABLED',sourceId:'vn',enabled:false});await expect(page.locator('.guard-generic')).toBeHidden();
  }finally{await context.close();await rm(profile,{recursive:true,force:true});await new Promise<void>(r=>server.close(()=>r()));}
 });

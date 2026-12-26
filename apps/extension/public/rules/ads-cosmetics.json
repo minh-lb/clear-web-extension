@@ -6,5 +6,19 @@
     "exception": false,
     "excludedDomains": [],
     "selector": ".ad-slot"
+  },
+  {
+    "domains": [
+      "guard.example.test"
+    ],
+    "exception": false,
+    "excludedDomains": [],
+    "selector": ".guard-specific"
+  },
+  {
+    "domains": [],
+    "exception": false,
+    "excludedDomains": [],
+    "selector": ".guard-generic"
   }
 ]

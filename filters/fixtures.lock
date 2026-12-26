@@ -8,7 +8,7 @@
       "license": "synthetic project fixture",
       "attribution": "Clear Web test data",
       "path": "fixtures/ads.txt",
-      "sha256": "a279ef5e1e67ced00118955cec2a701ba2e8717eb1b9034e2aca68bb34411c62",
+      "sha256": "0e672b2fbed3dd8f2d00bfadc12a1d513c51ef96b05aced79561b487fa1604a5",
       "coreBudget": 6
     },
     {
@@ -26,7 +26,7 @@
       "license": "synthetic project fixture",
       "attribution": "Clear Web test data",
       "path": "fixtures/vn.txt",
-      "sha256": "643b79c075674df1b76085c32a3299864a5ac26a8419f1478989b5f901411682",
+      "sha256": "95284b4b6a8eef575d936a172466b19d3a7dd4c33211cd140e94819fbb7ba08b",
       "coreBudget": 10000
     }
   ]

@@ -7,3 +7,6 @@ example.test##.ad-slot
 @@||exempt.example.test^$document
 @@||example.test/exempt/?id=$document,subdocument
 @@||example.test/only/|$document,subdocument
+##.guard-generic
+guard.example.test##.guard-specific
+@@||guard.example.test^$generichide

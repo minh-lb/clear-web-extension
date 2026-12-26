@@ -90,7 +90,8 @@ fn unsupported_cosmetic_exception_suppresses_hides_not_network() {
     )])
     .unwrap();
     assert_eq!(out.sources[0].core.len(), 1);
-    assert!(out.sources[0].cosmetics.is_empty());
+    assert_eq!(out.sources[0].cosmetics.len(), 1);
+    assert_eq!(out.sources[0].cosmetic_guards.len(), 1);
 }
 #[test]
 fn generic_hide_exemption_suppresses_generic_not_specific_css() {
@@ -101,9 +102,9 @@ fn generic_hide_exemption_suppresses_generic_not_specific_css() {
     )])
     .unwrap();
     let s = &out.sources[0];
-    assert_eq!(s.cosmetics.len(), 1);
-    assert_eq!(s.cosmetics[0]["selector"], ".domain-ad");
-    assert_eq!(s.report.suppressed, 1);
+    assert_eq!(s.cosmetics.len(), 2);
+    assert_eq!(s.cosmetic_guards[0]["kind"], "generic");
+    assert_eq!(s.report.suppressed, 0);
 }
 #[test]
 fn unsupported_attribute_exception_cannot_intersect_compound_selector_identity() {
@@ -146,4 +147,12 @@ fn popup_only_exception_with_party_modifier_cannot_intersect_network_rules() {
     .unwrap();
     assert_eq!(out.sources[0].core.len(), 1);
     assert_eq!(out.sources[0].report.unsupported, 1);
+}
+
+#[test]
+fn guard_scopes_are_source_owned_and_preserve_unrelated_hides() {
+    let out=compile(&[input("ads","##.generic\nexample.test##.specific\n",5),input("vn","@@||web.example.*^$generichide\nexample.test#@#div > .ad\n@@$generichide,domain=another.test",5)]).unwrap();
+    assert_eq!(out.sources[0].cosmetics.len(), 2);
+    assert_eq!(out.sources[1].cosmetic_guards.len(), 3);
+    assert!(out.sources[0].cosmetic_guards.is_empty());
 }

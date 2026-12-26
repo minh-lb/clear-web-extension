@@ -1,0 +1,9 @@
+[
+  {
+    "kind": "generic",
+    "match": "prefix",
+    "values": [
+      "guard.example.test"
+    ]
+  }
+]
