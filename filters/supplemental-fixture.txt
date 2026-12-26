@@ -1,0 +1,3 @@
+! Clear Web synthetic development supplemental data; no production ad domains.
+||supplemental.example.test^$xmlhttprequest
+||additional.example.test^$script
