@@ -1,0 +1,7 @@
+# Popup and options (M4 development)
+
+The shared Preact UI provides a compact popup and options screens with English/Vietnamese message catalogs, system theme, native keyboard-accessible controls, visible focus, live status/error messages, clear development-only notice, independent desired and actual DNR status, global pause/resume, site allowlisting, reload guidance, source toggles, hostname validation, search, suffix scope, local diagnostic export, and privacy/source context. Inherited allowlist entries are managed at the parent scope rather than misleadingly toggling a child. Unsupported Chrome or inaccessible pages retain global controls. UI never calls DNR APIs directly; mutations use revision-checked messages and re-read committed browser state before displaying success. No auto-reload or fake request counts.
+
+The options diagnostic download contains schema version, current revision, fixture mode, DNR-match flag, enabled ruleset IDs and counts only, no URLs, hostnames or request history. Browser evidence is captured from synthetic local fixture settings, never live user data.
+
+Local test suite: model tests check language selection, supported site classification, inherited scope and partial-state visibility; hosted UI E2E verifies shared popup and options controls, persistence, language and download. Actual branded Chrome Stable, accessibility/contrast audit, P1 screens, source updates/production data, release/benchmark gates remain pending.
