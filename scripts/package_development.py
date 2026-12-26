@@ -1,7 +1,9 @@
 """Reproducible development ZIP; intentionally not a Chrome Web Store release."""
 from pathlib import Path
-import hashlib, zipfile
+import hashlib, zipfile, json
 root=Path("apps/extension/.output/chrome-mv3")
+if json.loads((root/"rules/source-registry.json").read_text())["mode"]!="fixture":
+    raise SystemExit("Refusing to package real-source candidate for distribution")
 out=Path("release-evidence")
 out.mkdir(exist_ok=True)
 def package(dest):

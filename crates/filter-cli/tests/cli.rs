@@ -50,3 +50,29 @@ fn unreviewed_production_lock_is_rejected() {
     assert!(!p.join("out").exists());
     fs::remove_dir_all(p).unwrap();
 }
+
+#[test]
+fn candidate_mode_is_explicit_and_never_production() {
+    let p = temp();
+    let text = "||ads.example.test^";
+    fs::write(p.join("rules.txt"), text).unwrap();
+    let lock = serde_json::json!({"schemaVersion":1,"mode":"local-candidate","sources":[{"id":"ads","revision":"test","license":"test-only","attribution":"test","path":"rules.txt","sha256":filter_cli::digest(text.as_bytes()),"coreBudget":10}]});
+    fs::write(p.join("lock.json"), lock.to_string()).unwrap();
+    let run = |command: &str, out: &str| {
+        Command::new(env!("CARGO_BIN_EXE_filter-cli"))
+            .args([command, "--lock"])
+            .arg(p.join("lock.json"))
+            .args(["--target", "chrome121", "--out"])
+            .arg(p.join(out))
+            .output()
+            .unwrap()
+    };
+    assert!(!run("compile", "wrong").status.success());
+    assert!(run("compile-candidate", "candidate").status.success());
+    let registry: serde_json::Value =
+        serde_json::from_slice(&fs::read(p.join("candidate/source-registry.json")).unwrap())
+            .unwrap();
+    assert_eq!(registry["mode"], "local-candidate");
+    assert_eq!(registry["sources"][0]["core"], 1);
+    fs::remove_dir_all(p).unwrap();
+}

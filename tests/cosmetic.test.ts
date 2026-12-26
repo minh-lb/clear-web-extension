@@ -35,3 +35,9 @@ test('invalid packaged rule disables cosmetic effects from all enabled sources',
  const index=new CosmeticIndex({ads:[rule('.ad')],privacy:[],vn:[{selector:'body',exception:true}]});
  expect(index.forDocument('example.test',['ads','vn'],0)).toEqual({selectors:[],partial:true});
 });
+
+test('source IP/public-suffix scopes do not poison unrelated valid cosmetic rules',()=>{
+ const index=new CosmeticIndex({ads:[{domains:['192.0.2.1'],excludedDomains:[],selector:'.ip-ad',exception:false},{domains:['co.uk'],excludedDomains:[],selector:'.uk-ad',exception:false},{domains:[],excludedDomains:[],selector:'.generic',exception:false}],privacy:[],vn:[]});
+ expect(index.forDocument('example.test',['ads'],0)).toEqual({selectors:['.generic'],partial:false});
+ expect(index.forDocument('example.co.uk',['ads'],0).selectors).toEqual(['.generic','.uk-ad']);
+});

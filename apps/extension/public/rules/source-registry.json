@@ -1,0 +1,33 @@
+{
+  "mode": "fixture",
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "core": 6,
+      "cosmetics": 3,
+      "id": "ads",
+      "optional": 1,
+      "revision": "fixture-v1",
+      "suppressed": 0,
+      "unsupported": 1
+    },
+    {
+      "core": 1,
+      "cosmetics": 0,
+      "id": "privacy",
+      "optional": 0,
+      "revision": "fixture-v1",
+      "suppressed": 0,
+      "unsupported": 0
+    },
+    {
+      "core": 1,
+      "cosmetics": 1,
+      "id": "vn",
+      "optional": 0,
+      "revision": "fixture-v1",
+      "suppressed": 0,
+      "unsupported": 1
+    }
+  ]
+}

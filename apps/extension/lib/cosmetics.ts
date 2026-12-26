@@ -9,7 +9,8 @@ type SelectorPolicy={selectors:string[];partial:boolean};
 type Bucket={generic:CosmeticRule[];indexed:Map<string,CosmeticRule[]>;partial:boolean};
 function validDomains(value:unknown):value is string[]{
  if(!Array.isArray(value)||value.length>500)return false;
- return value.every(v=>typeof v==='string'&&(()=>{try{return canonicalHost(v)===v;}catch{return false;}})());
+ // Source scopes use the compiler's DNS syntax, not the stricter user-site policy.
+ return value.every(v=>typeof v==='string'&&v.length<=253&&v.includes('.')&&v.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label)));
 }
 function readRule(value:unknown):CosmeticRule|undefined{
  if(!value||typeof value!=='object')return;

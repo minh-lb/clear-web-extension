@@ -1,6 +1,6 @@
 import { canonicalHost, isAllowed, readSettings, SETTINGS_KEY,JOURNAL_KEY, type Request, type Result, type SettingsV1 } from './contracts';
 import { applyDnr, desiredDnr, fingerprint, snapshotDnr, StaticUpdateError, type DnrPort } from './dnr';
-import {OPTIONAL_IDS,STATIC_GROUPS} from './static-groups';
+import {OPTIONAL_IDS,STATIC_GROUPS,SOURCE_MODE} from './static-groups';
 import {readSupplemental,type Download} from './supplemental';
 import {validateCustomDraft} from './custom-rules';
 const LAST_KEY='clearweb.lastOperation.v1';
@@ -93,7 +93,7 @@ export class Coordinator{
        const missingExpansion=full.enabledRulesets.filter(id=>OPTIONAL_IDS.includes(id)&&!actual.enabledRulesets.includes(id));
        const coreMatching=fingerprint(actual)===fingerprint(desiredDnr(s,actual.enabledRulesets));
        const documentMode=!coreMatching?'partial':s.protectionMode==='paused'||hostname&&isAllowed(hostname,s.sites)?'paused':'enabled';
-       return {ok:true,revision:s.revision,value:{settings:s,actual,matching,sourceMode:'synthetic-fixture',
+       return {ok:true,revision:s.revision,value:{settings:s,actual,matching,sourceMode:SOURCE_MODE,
          effectiveMode:matching?documentMode:'partial',documentMode,missingExpansion,
          documentStatus:'reload-required'}};
      }catch{return failure('recovery_required');}
