@@ -5,7 +5,7 @@ import { Coordinator, type StoragePort } from '../apps/extension/lib/coordinator
 import { SETTINGS_KEY, JOURNAL_KEY } from '../apps/extension/lib/contracts';
 
 function fixture(){
- let dynamic:Rule[]=[{id:2001,priority:300,action:{type:'block' as Rule['action']['type']},condition:{urlFilter:'||keep.example.test^',resourceTypes:['script' as chrome.declarativeNetRequest.ResourceType]}}];
+ let dynamic:Rule[]=[{id:10001,priority:300,action:{type:'block' as Rule['action']['type']},condition:{urlFilter:'||keep.example.test^',resourceTypes:['script' as chrome.declarativeNetRequest.ResourceType]}}];
  let enabled=['ads-core','privacy-core','vn-core'];
  let failDynamic=false, failStorage=false, failStatic=false, invalidRegex=false, failReadback=false;
  const data:Record<string,unknown>={};
@@ -31,9 +31,9 @@ test('pause covers all resource types; resume leaves P1 rule and source selectio
  const rules=await f.dnr.getDynamicRules();
  expect(rules.find(r=>r.id===1)).toMatchObject({priority:2000, action:{type:'allow'}});
  expect(rules.find(r=>r.id===1)?.condition.resourceTypes).toContain('main_frame');
- expect(rules.find(r=>r.id===2001)).toBeDefined();
+ expect(rules.find(r=>r.id===10001)).toBeDefined();
  expect((await c.mutate({...pause,mode:'enabled',expectedRevision:1,requestId:'resume'})).ok).toBe(true);
- expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([2001]);
+ expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([10001]);
 });
 test('exact and suffix site rules use main-frame exemption only and stable IDs',async()=>{
  const f=fixture(), c=new Coordinator(f.dnr,f.store);
@@ -57,14 +57,14 @@ test('DNR failure does not commit or remove unrelated rule',async()=>{
  await c.initialize();f.failDynamic();
  expect((await c.mutate(pause)).ok).toBe(false);
  expect((f.data[SETTINGS_KEY] as SettingsV1).revision).toBe(0);
- expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([2001]);
+ expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([10001]);
  expect(f.data[JOURNAL_KEY]).toBeUndefined();
 });
 test('storage commit failure restores prior DNR and revision',async()=>{
  const f=fixture(),c=new Coordinator(f.dnr,f.store);await c.initialize();
  f.failStorage();expect((await c.mutate(pause)).ok).toBe(false);
  expect((f.data[SETTINGS_KEY] as SettingsV1).revision).toBe(0);
- expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([2001]);
+ expect((await f.dnr.getDynamicRules()).map(r=>r.id)).toEqual([10001]);
 });
 test('worker wake reconciles pending journal and preserves committed pause across package change',async()=>{
  const f=fixture(),c=new Coordinator(f.dnr,f.store);await c.initialize();
@@ -102,4 +102,17 @@ test('readback mismatch rolls back source mutation',async()=>{
  const f=fixture(),c=new Coordinator(f.dnr,f.store);await c.initialize();f.failReadback();
  expect((await c.mutate({type:'SET_SOURCE_ENABLED',sourceId:'ads',enabled:false,expectedRevision:0,requestId:'rb'})).ok).toBe(false);
  expect(await f.dnr.getEnabledRulesets()).toContain('ads-core');
+});
+test('custom add/delete journal owns only custom rules and rollback preserves committed settings',async()=>{
+ const f=fixture(),c=new Coordinator(f.dnr,f.store);await c.initialize();
+ const draft={kind:'network',pattern:'||custom.example.test^',action:'block',resourceTypes:['script'],initiator:null,confirmGlobal:true} as const;
+ const add={type:'ADD_CUSTOM_RULE',draft:{...draft,resourceTypes:['script']},expectedRevision:0,requestId:'custom'} as const;
+ f.failDynamic();expect((await c.mutate(add)).ok).toBe(false);
+ expect((f.data[SETTINGS_KEY] as SettingsV1).customRules).toEqual([]);
+ const r=await c.mutate(add);expect(r.ok).toBe(true);
+ if(!r.ok)throw Error('mutation failed');
+ const id=r.value.customRules[0]!.id;
+ expect((await f.dnr.getDynamicRules()).find(rule=>rule.id===id)).toMatchObject({priority:300});
+ expect((await c.mutate({type:'REMOVE_CUSTOM_RULE',id,expectedRevision:1,requestId:'delete'})).ok).toBe(true);
+ expect((await f.dnr.getDynamicRules()).map(rule=>rule.id)).toEqual([10001]);
 });

@@ -1,4 +1,5 @@
 import { PRIORITY, RESOURCE_TYPES, SOURCE_IDS, siteRegex, type SettingsV1 } from './contracts';
+import {toNetworkRule} from './custom-rules';
 export type Rule=chrome.declarativeNetRequest.Rule;
 type Resource=chrome.declarativeNetRequest.ResourceType;
 type Action=chrome.declarativeNetRequest.RuleActionType;
@@ -13,7 +14,7 @@ export interface DnrPort{
  updateDynamicRules(change:{removeRuleIds:number[];addRules:Rule[]}):Promise<void>;
  updateEnabledRulesets(change:{disableRulesetIds:string[];enableRulesetIds:string[]}):Promise<void>;
 }
-const owned=(id:number)=>id===1||(id>=1000&&id<=1999);
+const owned=(id:number)=>id===1||(id>=1000&&id<=2999);
 const sortRules=(r:Rule[])=>r.sort((a,b)=>a.id-b.id);
 function canonical(value:unknown):unknown{
  if(Array.isArray(value))return value.map(canonical).sort((a,b)=>JSON.stringify(a).localeCompare(JSON.stringify(b)));
@@ -26,6 +27,7 @@ export function desiredDnr(s:SettingsV1):DnrSnapshot{
    id:site.siteRuleId,priority:PRIORITY.site,action:{type:'allowAllRequests' as Action},
    condition:{...(site.includeSubdomains?{requestDomains:[site.hostname]}:{regexFilter:siteRegex(site.hostname)}),resourceTypes:['main_frame' as Resource]}
  }));
+ controls.push(...s.customRules.filter(rule=>rule.kind==='network').map(toNetworkRule));
  if(s.protectionMode==='paused')controls.push({id:1,priority:PRIORITY.pause,action:{type:'allow' as Action},condition:{resourceTypes:['main_frame',...RESOURCE_TYPES] as Resource[]}});
  return{controls:sortRules(controls),enabledRulesets:s.sources.filter(source=>source.enabled).map(source=>source.id+'-core').sort()};
 }
