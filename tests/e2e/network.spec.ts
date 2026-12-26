@@ -18,7 +18,7 @@ test('TC-NET/STATE: native DNR fixture, source toggle, guard and exact/suffix to
  const profile=await mkdtemp(join(tmpdir(),'clearweb-dnr-'));
  const path=resolve('apps/extension/.output/chrome-mv3');
  const launch=()=>chromium.launchPersistentContext(profile,{channel:'chromium',headless:true,args:[
-   `--disable-extensions-except=${path}`,`--load-extension=${path}`,'--host-resolver-rules=MAP *.example.test 127.0.0.1, MAP example.test 127.0.0.1','--no-proxy-server'
+   `--disable-extensions-except=${path}`,`--load-extension=${path}`,'--host-resolver-rules=MAP *.example.test 127.0.0.1, MAP example.test 127.0.0.1, MAP notexample.test 127.0.0.1','--no-proxy-server'
  ]});
  let context:Awaited<ReturnType<typeof launch>>|undefined;
  try{
