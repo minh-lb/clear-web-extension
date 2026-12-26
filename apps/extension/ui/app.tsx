@@ -89,7 +89,7 @@ export function App({popup}:{popup:boolean}){
        <p class="muted">{text('reloadNotice')}</p>{reload&&tabId!==undefined&&<button class="secondary wide" onClick={()=>void reloadTab()}>{text('reload')}</button>}
      </Card>:<Card id="general"><h2>{text('general')}</h2>
        <Switch label={text('global')} checked={global} disabled={disabled} onChange={checked=>void change({type:'SET_GLOBAL_MODE',mode:checked?'enabled':'paused'})}/>
-       <label class="field">{text('language')}<select disabled={disabled} value={setting.language} onChange={e=>void change({type:'SET_LANGUAGE',language:e.currentTarget.value as Language})}><option value="system">{text('system')}</option><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label>
+       <label class="field">{text('language')}<select aria-label={text('language')} disabled={disabled} value={setting.language} onChange={e=>void change({type:'SET_LANGUAGE',language:e.currentTarget.value as Language})}><option value="system">{text('system')}</option><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label>
        <p class="muted">{text('theme')} · {text('reloadNotice')}</p>
      </Card>}
      {popup?<Card><h2>{text('sources')}</h2><div class="metric"><strong>{result?.activeSources??0}/3</strong><span>{text('activeSources')}</span></div><p class="muted">{text('version')}: fixture-v1</p><div class="actions"><button class="secondary" onClick={()=>openOptions('filters')}>{text('manage')}</button><button class="secondary" onClick={()=>openOptions('diagnostics')}>{text('troubleshoot')}</button></div></Card>:<>
