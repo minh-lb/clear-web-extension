@@ -4,8 +4,8 @@
 
 - Product scope and Chrome-only assumption approved.
 - Each P0 requirement has a testable criterion and design component.
-- Source license redistributability confirmed and source revisions pinned.
-- Chrome MV3 API target version / quotas / host permissions / CSP verified against official docs.
+- For M0 foundation, no third-party data is needed. Before M1 bundling, confirm source license redistributability and pin exact revisions.
+- Chrome MV3 API design baseline is 121; before M2, verify actual capabilities and permissions/CSP against target browser and fixtures.
 - Initial fixture cases exist for network, cosmetics, allowlist and error recovery.
 - Build-time Rust vs TypeScript baseline is measurable; no runtime WASM requirement imposed without evidence.
 
@@ -19,7 +19,7 @@
 | M3 Cosmetic protection | M2 | Domain-aware CSS, early injection, pause/allowlist integration | TC-COS, false hide regression tests |
 | M4 Product UX | M2–M3 | Popup, global/site toggles, settings, localization, recoverable errors | TC-STATE + accessibility checks |
 | M5 Verification/release | M4 | Performance benchmarks, security/license audit, compatibility test suite, store package | P0 gates all met, README install guide and evidence |
-| M6 P1 capability expansion | Stable MVP | Remote dynamic filter updates, rule editor, picker, advanced packaged scriptlets, diagnostics | Feature-specific security/compatibility gates |
+| M6 P1 capability expansion | Stable MVP | Independently updated supplemental dynamic rules, rule editor, picker, advanced packaged scriptlets, diagnostics | TC-P1-001..009 and security/compatibility gates |
 | M7 Optimize based on evidence | Benchmarks | Optional WASM compiler, indexing, incremental update | Measured improvement and no quality regression |
 
 ## 3. Implementation issue breakdown

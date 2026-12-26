@@ -47,22 +47,22 @@ No E2E dependence on the changing live YouTube/Facebook UI for release gating.
 | TC-PERF-003 | BR-07 | 10k/100k/500k rule compilation | CPU time, RSS, throughput |
 | TC-PERF-004 | BR-07 | DOM mutation load | No unbounded rescans/long tasks |
 | TC-PERF-005 | BR-07 | Web fixture page load | LCP/TBT/resource bytes compared |
-| TC-SEC-001..007 | BR-04 | As in security document | All gates pass |
+| TC-SEC-001..007 | BR-04 | As in security document | All applicable gates pass; TC-SEC-004 and 007 apply to P1 download/scriptlets |
 
-P1 tests: test exact behaviors of custom rule editor, remote update, picker, scriptlets and diagnostics before shipping each P1 feature.
+Additional cases and P1 tests are specified in [11-implementation-contracts.md](11-implementation-contracts.md). Run Chrome-specific acceptance separately from Chromium automation.
 
 ## 4. Metrics and definitions
 
-**Recall** = correctly blocked ads / all *labeled blockable ad cases* in frozen fixture corpus. **False positive rate** = incorrectly blocked benign cases / all labeled benign cases. Do not count unobservable server-side video ads in an asserted DNR capability metric. Separately report cosmetic false hides, scriptlet breakages, allowed requests and sample size.
+**Recall** = correctly blocked ads / all labeled network ad cases in a frozen corpus defined *before* compiling, independent of compiler support. Report all unsupported-but-relevant cases as misses; separately report a DNR-representable subset and cosmetic recall. **False positive rate** = incorrectly blocked benign cases / all labeled benign cases. Do not count unobservable server-side video ads in an asserted DNR capability metric. Separately report cosmetic false hides, scriptlet breakages, allowed requests and sample size.
 
-**Performance:** p50/p95 popup open latency, added CPU time per navigated page, idle CPU delta, extension/background memory footprint, JS long tasks, startup penalty, total downloaded bytes, LCP/TBT. All comparisons repeat >=10 runs on specified machine/Chrome build; report median, p95, confidence considerations and warm/cold cache; randomize run order.
+**Performance:** p50/p95 popup open latency, added CPU time per navigated page, idle CPU delta, extension/background memory footprint, JS long tasks, startup penalty, total downloaded bytes, LCP/TBT. Use at least 30 independent runs per configuration for p95 reporting on a specified machine/Chrome build; report median, p95, confidence considerations and warm/cold cache; randomize run order.
 
 Candidate gates (adjust after baseline and document rationale):
 - 100% pass on mandatory deterministic P0 fixtures (including all known false-positive regression cases).
 - No critical breakage on the frozen compatibility suite.
 - No unexpected outbound telemetry / remote code.
 - Parser/compiler determinism 100%; unsupported rule count and semantics reported.
-- Target recall >=95% and benign false-positive rate <=0.5% on **labeled, supported fixture corpus**; never claim web-wide coverage.
+- Target recall >=95% and benign false-positive rate <=0.5% on the frozen, labeled DNR-representable corpus (with overall recall reported separately); never claim web-wide coverage.
 - Target popup open p95 <300 ms on reference hardware; target idle incremental CPU <0.5 percentage points (measurement uncertainty must be reported).
 - Target extension package under 10 MiB unless filter data/compression tradeoffs justify otherwise.
 

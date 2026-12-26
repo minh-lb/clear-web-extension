@@ -14,9 +14,9 @@ Advertising, tracking and distracting page elements increase bandwidth consumpti
 
 ## 3. Scope by release
 
-**MVP (P0):** bundled static DNR ads/tracker rules; bundled generic and site-scoped cosmetic rules; ABPVN localizations; on/off master and per-site allowlist; options for list toggles where technically viable; locally persisted settings; clear UI states; errors and offline fallback; release checks.
+**MVP (P0):** bundled static DNR ads/tracker rules; bundled generic and site-scoped cosmetic rules; ABPVN localizations; on/off master and per-site allowlist; independent packaged EasyList, EasyPrivacy and ABPVN source toggles with quota feedback; locally persisted settings; clear UI states; errors and offline fallback; release checks.
 
-**P1:** securely downloaded *data-only* filter updates within Chrome DNR limits; custom network/cosmetic rules using a strictly limited syntax; element picker; advanced procedural cosmetics and packaged scriptlets for specified sites; lightweight statistics with clearly labelled accuracy limitations; rule diagnostics.
+**P1:** securely downloaded *data-only*, separately owned supplemental network rules within Chrome DNR limits (not replacement of bundled static rules); custom network/cosmetic rules using a strictly limited syntax; element picker; advanced procedural cosmetics and packaged scriptlets for specified sites; lightweight statistics with clearly labelled accuracy limitations; rule diagnostics.
 
 **Excluded:** unlimited third-party filter syntax, perfect YouTube/server-side ad removal, browser-internal `chrome://` pages, cross-browser support, arbitrary remote/script user code, cloud sync, analytics/telemetry, automatic ML/LLM decisions, bypass of browser security or store policy.
 
@@ -32,7 +32,7 @@ Advertising, tracking and distracting page elements increase bandwidth consumpti
 | BR-06 | P0 | Fail safely | Failed updates retain last known-good rules; crashes never inject untrusted code |
 | BR-07 | P0 | Be measurable | Repeatable blocking, breakage and resource benchmarks |
 | BR-08 | P0 | Support maintainable development | Chrome-only modular architecture, traceability and CI gates |
-| BR-09 | P1 | Configurable data sources | List enable/disable and verifiable updates |
+| BR-09 | P0/P1 | Configurable data sources | P0 bundled list enable/disable; P1 separately versioned supplemental updates |
 | BR-10 | P1 | User-defined site rules | Create, validate, delete and roll back scoped rules |
 | BR-11 | P1 | Explain decisions | Explain applicable rule with DNR observability limitations |
 | BR-12 | P1 | Advanced site-specific blocking | Allowlisted packaged scriptlets/procedural filtering with site regression coverage |
@@ -42,7 +42,7 @@ Advertising, tracking and distracting page elements increase bandwidth consumpti
 1. All protections default enabled except higher-breakage experimental capabilities.
 2. Master pause disables applicable DNR/cosmetic/scriptlet behavior on supported sites; the UI must explain any delay and report actual state.
 3. Site allowlist matches **hostname** and optionally subdomains according to explicit user choice; no implied eTLD+1 parsing from naive string splitting. Never treat `notexample.com` as child of `example.com`.
-4. Allowlist decisions supersede filtering for user-designated site, subject to DNR initiator/request context semantics detailed in the technical design.
+4. Allowlist applies to the selected top-level hostname and, only if selected, its subdomains. Clear Web's DNR rules are suppressed for the matching frame hierarchy on subsequent full navigations; cosmetic filtering follows the top-level decision. Independent background/service-worker requests and other extensions are not guaranteed exempt. Reload is required after changing a site exception.
 5. Settings are local. Incognito remains unsupported unless the user explicitly enables Chrome extension incognito access; it is not assumed.
 6. Only packaged, audited JS may execute. Remote text filter list is untrusted data.
 7. If a source is unavailable or invalid, preserve last known-good active rules and report freshness, not silent success.
@@ -65,3 +65,18 @@ Advertising, tracking and distracting page elements increase bandwidth consumpti
 Primary: deterministic blocked-vs-allowed outcomes across fixed fixtures, no critical-site workflow regression, bounded startup/CPU/memory overhead, ability to recover from false positives. Secondary: local user satisfaction and percentage of supported rules compiled (with exact denominators). Never optimize rule count alone.
 
 See [functional spec](02-functional-specification.md), [testing](07-testing-verification.md), [decisions](09-decisions-and-risks.md).
+
+## 8. Nonfunctional requirements
+
+| ID | Requirement | Acceptance |
+|---|---|---|
+| NFR-01 | Correctness before rule count | Mandatory fixtures pass; recall/false positives measured separately for network and cosmetic behavior |
+| NFR-02 | No continuous idle work | No polling, no per-request JS listener, no navigation-time WASM |
+| NFR-03 | Bounded filtering | CSS gated by site and state; procedural work budgeted; compiler limits enforced |
+| NFR-04 | Responsive UI | Async actions indicate pending/error; reference performance gates in 07 |
+| NFR-05 | Resilience | Durable intent and recoverable journal; no silent loss of pause or accepted exceptions |
+| NFR-06 | Privacy | No history collection, remote execution or telemetry; permission and egress tests |
+| NFR-07 | Accessibility and language | Keyboard access, light/dark themes, English/Vietnamese catalogs |
+| NFR-08 | Maintainability | Reproducible lockfiles, deterministic compiler output, regression evidence |
+
+See [11-implementation-contracts.md](11-implementation-contracts.md).

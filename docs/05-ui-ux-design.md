@@ -39,8 +39,8 @@ Do **not** show unsupported claims like "37 requests blocked" unless the underly
 
 ## 4. Design behavior
 
-- Protect state is persisted only after confirmed API operations; pending actions disable duplicate submission.
-- Show if reload is required and explain why; do not auto-reload tabs without explicit preference/consent.
+- Committed protection state changes only after confirmed API operations; durable pending intent is journaled first. Show Applying and disable duplicate submission; require reload for site toggles and distinguish document state from configured policy.
+- Show if reload is required and explain why (always after site allowlist changes; global changes may require reload for already loaded resources); do not auto-reload tabs without explicit preference/consent.
 - Distinguish master pause from site allowlist; global pause is not implemented by merely hiding the UI badge.
 - When enabled sources exceed browser quota, show actionable error and preserve already active selection.
 - No deceptive "100% blocked" or inaccurate saved-bandwidth estimates.
@@ -58,6 +58,8 @@ interface ProtectionSummary {
   globalEnabled: boolean;
   siteAllowlisted: boolean;
   effectiveState: 'active'|'paused'|'partial'|'unsupported'|'error';
+  revision: number;
+  documentState: 'active'|'paused'|'unknown'|'reload-required';
   reason?: string;
   needsReload: boolean;
   activeSources: number;

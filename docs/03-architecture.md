@@ -18,7 +18,7 @@ flowchart TD
   Build[CI filter ingestion and Rust compiler] --> Static[Packaged static rulesets]
   Static --> DNR
   Remote[Approved HTTPS filter data - P1] --> SW
-  SW --> Dynamic[Validated dynamic DNR rules - P1]
+  SW --> Dynamic[Dynamic DNR rules: controls P0 / supplements P1]
   Dynamic --> DNR
 ```
 

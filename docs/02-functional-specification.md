@@ -22,7 +22,7 @@
 
 ### FR-02 Pause globally
 
-- Clicking global toggle stores preference and reconciles **effective** static/dynamic/session DNR state and content-script registration/behavior.
+- Clicking global toggle begins a durable transaction and reconciles a persistent highest-priority dynamic allow guard plus cosmetic/scriptlet behavior. Static list selection is independent of pause; see [11](11-implementation-contracts.md).
 - Popup shows `Applying`, `Paused`, `Active` or `Error` based on resolved operations.
 - A paused state MUST survive restart and extension update.
 - Existing page resources already loaded cannot be unrequested; a reload may be required.
@@ -32,7 +32,7 @@
 
 - Show effective hostname from active tab URL, only for supported http/https pages.
 - On user command, normalize hostname (URL parser, lowercase, IDNA/punycode by browser URL); reject unsupported schemes and malformed values.
-- Create scoped DNR `allowAllRequests` / `allow` exceptions where appropriate and within Chrome's action/priority semantics; confirm target request/initiator coverage in fixtures.
+- Create a persistent DNR `allowAllRequests` rule per site, matching only `main_frame`. Use exact-host regex or explicit subdomain scope per [11](11-implementation-contracts.md). Require full reload for the frame-hierarchy decision; do not claim unrelated background request coverage.
 - Cosmetic and scriptlets must also respect the allowlist; messaging is used to stop ongoing DOM monitoring, undo reversibly applied styles where possible, and request reload when necessary.
 - Website-specific setting overrides list defaults; no unscoped global bypass due to an allowlist bug.
 - Deletion restores protection; UI displays real status.
@@ -40,7 +40,7 @@
 ### FR-04 Load and apply cosmetic filters
 
 - Parse domain and generic CSS selectors from supported source syntax.
-- Early inject static domain-independent CSS when possible; apply site-specific CSS with bounded work and no untrusted JS execution.
+- Start a bundled isolated-world bootstrap at `document_start`; apply generic and applicable domain CSS only after effective-state response confirms enabled sources and protected top-level site. No ungated manifest CSS. MVP cosmetic filtering is top-frame only; P1 subframe support must honor top-level decision.
 - Ignore and report invalid or unsupported selector grammar; avoid pathological selectors.
 - Do not monitor DOM for CSS-only filters.
 - Site rule enable/disable must not leave permanent mutations across SPA navigation or tab changes.
@@ -48,9 +48,9 @@
 ### FR-05 Filter selection and update
 
 - MVP ships versioned, **build-time compiled** filters; list selection switches packaged DNR rulesets only when the list maps to a bundled ruleset and quota allows.
-- P1: external lists are downloaded as text/data via HTTPS using specifically required host access; validate content type, byte limit, checksum/provenance where available, syntax and quota; compile into dynamic rules only.
+- P1: external lists are downloaded as text/data via HTTPS using specifically required host access; validate content type, byte limit, checksum/provenance where available, syntax and quota; compile into an independently owned supplemental dynamic block/allow set only. Bundled baseline is updated through extension releases; dropping a remote rule cannot remove a bundled block.
 - Never interpret remote filter text as JS, HTML, WASM or executable rule payload.
-- DNR update uses staging + journal: snapshot previous IDs/data; apply update; verify; roll back on failure and surface error.
+- DNR update uses staging + journal: snapshot the source's owned IDs/data; replace in one atomic updateDynamicRules call; verify; rollback on cross-API/storage failure. Never overwrite pause/allowlist rules.
 - Static rulesets cannot be rewritten by downloading new static JSON at runtime; shipping a new packaged static ruleset requires a store update.
 - Update schedule is optional and should use `chrome.alarms`, not background polling.
 
@@ -105,10 +105,15 @@ Scope: http(s) documents only; exclude Chrome internal pages, Chrome Web Store r
 | Requirement | Design | Required tests |
 |---|---|---|
 | BR-01 | DNR adapter, compiler | TC-NET-001..004 |
-| BR-02 | Cosmetic engine | TC-COS-001..004 |
-| BR-03 | Protection coordinator | TC-STATE-001..005 |
-| BR-04 | Security boundary | TC-SEC-001..005 |
+| BR-02 | Cosmetic engine | TC-COS-001..006 |
+| BR-03 | Protection coordinator | TC-STATE-001..008 |
+| BR-04 | Security boundary | TC-SEC-001..007 (P1 download/scriptlet cases at P1) |
 | BR-05 | Filter source manifests | TC-LIST-001..003 |
-| BR-06 | Safe update transaction | TC-FAIL-001..004 |
+| BR-06 | Safe update transaction | TC-FAIL-001..005 (remote-specific cases at P1) |
 | BR-07 | Benchmark harness | TC-PERF-001..005 |
-| BR-09..12 | P1 modules | P1 acceptance tests defined before implementation |
+| BR-08 | Architecture, reproducible build, CI | TC-BUILD-001..003 |
+| BR-09 | Source manager, quota planner (P0/P1) | TC-LIST-004..006, TC-P1-001..003 |
+| BR-10 | Custom rules and picker | TC-P1-004..006 |
+| BR-11 | Diagnostics | TC-P1-009 |
+| BR-12 | Procedural engine and scriptlets | TC-P1-007..008 |
+| NFR-01..08 | Quality attributes | TC-NET, TC-COS, TC-STATE, TC-PERF, TC-SEC, TC-BUILD, TC-UI suites |

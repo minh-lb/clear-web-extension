@@ -1,6 +1,6 @@
 # Clear Web Extension — Documentation Index
 
-Status: **Design baseline v1.0 (implementation not started)** · Target: **Google Chrome, Manifest V3** · Updated: 2026-12-26.
+Status: **Design baseline v1.1 (reviewed) (implementation not started)** · Target: **Google Chrome, Manifest V3** · Updated: 2026-12-26.
 
 ## Read in order
 
@@ -16,6 +16,7 @@ Status: **Design baseline v1.0 (implementation not started)** · Target: **Googl
 | [08-implementation-plan.md](08-implementation-plan.md) | Dependencies, milestones, deliverable gates | Implementation issues |
 | [09-decisions-and-risks.md](09-decisions-and-risks.md) | ADRs, known limitations, unresolved decisions | Decision log |
 | [10-rule-contracts.md](10-rule-contracts.md) | Rule compatibility and transformation contracts | Compiler conformance suite |
+| [11-implementation-contracts.md](11-implementation-contracts.md) | Concrete Chrome state, source and advanced-feature contracts | Implementation and release checklist |
 
 ## Boundary
 
@@ -42,3 +43,5 @@ This documentation specifies a **Chrome-only extension**. Firefox, Safari, nativ
 9. ABPVN: https://github.com/abpvn/abpvn
 
 Reverify API capabilities, quotas, extension store policies and third-party licenses against the release target, rather than treating these references or dates as permanently fixed.
+
+Additional references: [Chrome storage](https://developer.chrome.com/docs/extensions/reference/api/storage/), [scripting](https://developer.chrome.com/docs/extensions/reference/api/scripting/), [tabs](https://developer.chrome.com/docs/extensions/reference/api/tabs/), [Playwright extensions](https://playwright.dev/docs/chrome-extensions), [EasyList licensing](https://easylist.to/pages/licence.html).

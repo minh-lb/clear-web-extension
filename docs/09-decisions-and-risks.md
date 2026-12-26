@@ -43,16 +43,16 @@
 | Users misinterpret counters | Medium | avoid unsupported exact counters and saved-data metrics |
 | Unreliable public-site E2E | Medium | local deterministic fixtures; external smoke only |
 
-## Open decisions before implementation
+## Implementation choices and empirical gates
 
-1. **Minimum Chrome version:** provisional 120; lock to stable tested release and required APIs.
+1. **Minimum Chrome version:** 121 (API baseline); test current Chrome Stable before release. Raise minimum only through an explicit ADR.
 2. **Filter license compatibility:** EasyList/EasyPrivacy/ABPVN and any AdGuard/Brave library redistribution must be checked against exact current licenses.
-3. **Native compiler strategy:** evaluate existing parser/DNR converter vs custom Rust parser; do not promise ABP parity without conformance proof.
-4. **Permissions:** `declarativeNetRequest` vs `declarativeNetRequestWithHostAccess`; broad vs optional host access; confirm UX and effective scope.
-5. **Enable/disable semantics:** Chrome action precedence and `allowAllRequests` scope must be validated using actual Chrome fixtures.
-6. **Custom rule support (P1):** define strict supported grammar before editing UI.
+3. **Native compiler strategy:** implement a bounded Rust compiler for the contract in 10; evaluate existing engines only as conformance/reference candidates. Adopt a dependency only with measured coverage and license evidence.
+4. **Permissions:** choose `declarativeNetRequest`, `storage`, HTTP(S) host access; test withheld permissions. No extra production privileges without feature justification.
+5. **Enable/disable semantics:** use persistent dynamic pause guard and main-frame site exemptions specified in 11. Validate through actual Chrome fixtures; do not release on failure.
+6. **Custom rule support (P1):** use the restricted grammar and limits in 11; conformance required before UI shipping.
 7. **Runtime WASM (P1):** only if benchmark beats TypeScript including cold start and bundle footprint.
-8. **Source update process:** which sites require explicit attribution, user opt-in, data-only update frequency and privacy notice.
+8. **Source update process:** static updates via package releases; P1 explicitly opted-in supplemental data-only downloads. Exact upstream revisions, redistribution terms and attribution remain M1/M6 gates.
 
 ## Evidence policy
 
