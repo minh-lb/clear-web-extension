@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "mode": "fixture",
+  "sources": [
+    {
+      "id": "ads",
+      "revision": "fixture-v1",
+      "license": "synthetic project fixture",
+      "attribution": "Clear Web test data",
+      "path": "fixtures/ads.txt",
+      "sha256": "76902bea1c5cf89dd505fe7aa226f60e4e817ba8fe0a130d7a94e606ca508b6a",
+      "coreBudget": 10000
+    },
+    {
+      "id": "privacy",
+      "revision": "fixture-v1",
+      "license": "synthetic project fixture",
+      "attribution": "Clear Web test data",
+      "path": "fixtures/privacy.txt",
+      "sha256": "e249f6e5c55775d822f8590c410d88453fe054339c665b883f793bfe1b72df0f",
+      "coreBudget": 10000
+    },
+    {
+      "id": "vn",
+      "revision": "fixture-v1",
+      "license": "synthetic project fixture",
+      "attribution": "Clear Web test data",
+      "path": "fixtures/vn.txt",
+      "sha256": "643b79c075674df1b76085c32a3299864a5ac26a8419f1478989b5f901411682",
+      "coreBudget": 10000
+    }
+  ]
+}

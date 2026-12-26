@@ -23,3 +23,22 @@ jobs:
         with:
           name: chrome-mv3-development
           path: apps/extension/.output/chrome-mv3
+  filter-compiler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.101.0'
+          components: rustfmt,clippy
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: cargo test --locked
+      - run: |
+          cargo run --locked --bin filter-cli -- compile --lock filters/fixtures.lock --target chrome121 --out generated-a
+          cargo run --locked --bin filter-cli -- compile --lock filters/fixtures.lock --target chrome121 --out generated-b
+          diff -r generated-a generated-b
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-filter-artifacts
+          path: generated-a

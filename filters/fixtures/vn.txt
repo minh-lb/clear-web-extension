@@ -1,0 +1,3 @@
+! Synthetic development fixture. Not ABPVN.
+||quangcao.example.test^
+example.test##.quang-cao
