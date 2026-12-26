@@ -20,7 +20,7 @@ Examples are **test inputs**, not production source claims. Parser must differen
 
 ## 3. Initially unsupported/experimental
 
-- Source regex rules and `important`, `badfilter`, `document`, `generichide`, `removeparam`, header and redirect modifiers are unsupported in the initial compiler; do not lower them partially. User-scope control regex is generated internally, Chrome validated, and separate from source regex.
+- Source regex rules and `important`, `badfilter`, unsupported `document` variants (see [ADR 23](23-document-exemption-contract.md)), `generichide`, `removeparam`, header and redirect modifiers are unsupported in the initial compiler; do not lower them partially. User-scope control regex is generated internally, Chrome validated, and separate from source regex.
 - Advanced procedural cosmetics `:-abp-contains`, `:has-text` variants without a dedicated reviewed runtime (P1).
 - Unrecognized redirect resources; only bundled web-accessible resources if later supported.
 - Arbitrary embedded scriptlets; packaged allowlisted scriptlets only in P1.

@@ -160,15 +160,16 @@ impl Suppress {
         }
         // A popup-only exception cannot intersect emitted subresource rules.
         if modifiers.contains(&"popup")
-            && modifiers
-                .iter()
-                .all(|m| *m == "popup" || m.starts_with("domain="))
+            && modifiers.iter().all(|m| {
+                matches!(*m, "popup" | "third-party" | "~third-party" | "match-case")
+                    || m.starts_with("domain=")
+            })
         {
             return Ok(());
         }
         if modifiers
             .iter()
-            .any(|m| matches!(*m, "document" | "genericblock" | "subdocument" | "all"))
+            .any(|m| matches!(*m, "document" | "genericblock" | "all"))
         {
             return Err(
                 "unsupported document/frame exemption, no safe cross-source partition proof".into(),

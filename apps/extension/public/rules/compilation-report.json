@@ -2,31 +2,31 @@
   "chromeTarget": "chrome121",
   "compilerVersion": "0.1.0",
   "crossSourceDuplicates": 0,
-  "lockHash": "2830b2759a84071848feeaecf095e8b2e44f43a94d5d080a1a6e39927f085123",
+  "lockHash": "f6040766482ef350795f9c05b9311fd0eabd9831500232d1a65e74dfaa5115d2",
   "mode": "fixture",
   "schemaVersion": 1,
   "sources": [
     {
       "attribution": "Clear Web test data",
       "counts": {
-        "core": 3,
+        "core": 6,
         "cosmetics": 1,
         "deduplicated": 0,
         "diagnostics": [],
         "ignored": 1,
         "invalid": 0,
         "optional": 1,
-        "parsed": 5,
+        "parsed": 8,
         "quotaPruned": 0,
-        "read": 6,
+        "read": 9,
         "suppressed": 0,
         "unsupported": 0
       },
       "files": [
         {
-          "bytes": 964,
+          "bytes": 1725,
           "path": "ads-core.json",
-          "sha256": "d2168381ce2d9671c38801c87b185cff0021f645f84f26590f4aead26b67e83a"
+          "sha256": "3b47e93e53a6a6e624cc5d00d8f1d8490d74b2e4fa054e3a02ea5e7ce06f415b"
         },
         {
           "bytes": 456,
@@ -39,15 +39,20 @@
           "sha256": "074727a0625b1eb50c74a0c26ba4324ede14a28e49e89d1d1edf3a482b69036d"
         },
         {
-          "bytes": 927,
+          "bytes": 90,
+          "path": "ads-documents.json",
+          "sha256": "05f3b9c0cf600878715fe7dc3b7a1f610c862400300bab6b45c0357b67ab3d96"
+        },
+        {
+          "bytes": 1481,
           "path": "ads-mapping.json",
-          "sha256": "fd164894c1cd3f737fef5bce9d85572f5347cca3d437a82254345ae86543cd13"
+          "sha256": "0f83b8326f87741cea132a0e556bea3a2fdbb233c8687af7e104e5522b6c2131"
         }
       ],
       "id": "ads",
       "license": "synthetic project fixture",
       "revision": "fixture-v1",
-      "sha256": "bb32202f5d5eff26a58c31184a2f524f66d20ae50720bf4b0e5e0033c8383eb4"
+      "sha256": "a279ef5e1e67ced00118955cec2a701ba2e8717eb1b9034e2aca68bb34411c62"
     },
     {
       "attribution": "Clear Web test data",
@@ -79,6 +84,11 @@
         {
           "bytes": 3,
           "path": "privacy-cosmetics.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+        },
+        {
+          "bytes": 3,
+          "path": "privacy-documents.json",
           "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
         },
         {
@@ -123,6 +133,11 @@
           "bytes": 137,
           "path": "vn-cosmetics.json",
           "sha256": "94090d399368e945aa327ae7c513b4aba88f4c7ca0db7fc3a4e6deb60a75db6c"
+        },
+        {
+          "bytes": 3,
+          "path": "vn-documents.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
         },
         {
           "bytes": 370,

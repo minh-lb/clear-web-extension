@@ -21,7 +21,12 @@ test('TC-BUILD-002 Chrome MV3 foundation uses only approved permissions', () => 
     const count=JSON.parse(readFileSync(new URL(r.path,file))).length;
     assert.ok(count>0);
     assert.equal(count,report.sources.find(s=>s.id===source).counts[group]);
-    if(group==="core")coreCount+=count;
+    if(group==="core"){
+      coreCount+=count;
+      const rules=JSON.parse(readFileSync(new URL(r.path,file)));
+      const docs=JSON.parse(readFileSync(new URL("rules/"+source+"-documents.json",file)));
+      assert.deepEqual(docs,rules.filter(r=>r.action.type==="allowAllRequests").map(r=>r.condition.urlFilter));
+    }
     assert.equal(r.enabled, r.id.endsWith("-core"));
   }
   assert.ok(coreCount<=30000);

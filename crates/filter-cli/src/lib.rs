@@ -140,6 +140,23 @@ fn valid_pattern(p: &str, allow: bool) -> bool {
     }
     true
 }
+// Restricted data grammar shared with the top-document matcher. No regex or wildcard.
+fn document_pattern(pattern: &str) -> bool {
+    let Some(body) = pattern.strip_prefix("||") else {
+        return false;
+    };
+    if let Some(host) = body.strip_suffix('^') {
+        return domain(host);
+    }
+    let Some((host, tail)) = body.split_once('/') else {
+        return false;
+    };
+    let tail = tail.strip_suffix('|').unwrap_or(tail);
+    domain(host)
+        && tail
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b"/?=&_.-%:".contains(&b))
+}
 pub fn parse(line: &str) -> Result<Parsed, String> {
     let line = line.trim();
     if line.len() > 32768 {
@@ -202,6 +219,23 @@ pub fn parse(line: &str) -> Result<Parsed, String> {
         .map_or((body, None), |(p, o)| (p, Some(o)));
     if !valid_pattern(pattern, is_allow) {
         return skip("network-pattern");
+    }
+    if let Some(options) = options {
+        let modifiers: Vec<_> = options.split(',').collect();
+        if modifiers.contains(&"document") {
+            if !is_allow
+                || !document_pattern(pattern)
+                || !matches!(
+                    modifiers.as_slice(),
+                    ["document"] | ["document", "subdocument"] | ["subdocument", "document"]
+                )
+            {
+                return skip("unsupported-document-scope");
+            }
+            return Ok(Parsed::Network(
+                json!({"priority":210,"action":{"type":"allowAllRequests"},"condition":{"urlFilter":pattern,"resourceTypes":["main_frame","sub_frame"]}}),
+            ));
+        }
     }
     let mut condition = json!({"urlFilter":pattern});
     let mut types = Vec::new();

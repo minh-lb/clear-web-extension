@@ -30,7 +30,7 @@ fn block_and_exception_keep_types_and_scope() {
 fn unsupported_rule_never_partially_lowers() {
     for line in [
         "||example.com^$important",
-        "@@||example.com^$document",
+        "@@||example.com^$document,domain=other.test",
         "||example.com^$badfilter",
         "/foo.*/",
         "||example.com^$script,unknown",
@@ -80,7 +80,7 @@ fn default_rules_never_include_main_frame_and_negation_is_explicit() {
 #[test]
 fn unsupported_exceptions_are_marked() {
     for r in [
-        "@@||example.com^$document",
+        "@@||example.com^$document,domain=other.test",
         "||example.com^$script,badfilter",
         "example.com#@#div > .ad",
     ] {
@@ -109,4 +109,40 @@ fn supported_wildcard_suffix_is_allowed_only_for_exception() {
         parse("||ads.example.*^").unwrap(),
         Parsed::Unsupported { .. }
     ));
+}
+
+#[test]
+fn document_exceptions_are_frame_scoped_and_outrank_ordinary_allows() {
+    for line in [
+        "@@||example.com^$document",
+        "@@||example.com/path?id=$document,subdocument",
+        "@@||example.com/path/|$subdocument,document",
+    ] {
+        let Parsed::Network(rule) = parse(line).unwrap() else {
+            panic!("{line}")
+        };
+        assert_eq!(rule["action"]["type"], "allowAllRequests");
+        assert_eq!(rule["priority"], 210);
+        assert_eq!(
+            rule["condition"]["resourceTypes"],
+            json!(["main_frame", "sub_frame"])
+        );
+    }
+    let Parsed::Network(rule) = parse("@@||example.com^$subdocument").unwrap() else {
+        panic!()
+    };
+    assert_eq!(rule["action"]["type"], "allow");
+    assert_eq!(rule["condition"]["resourceTypes"], json!(["sub_frame"]));
+    for line in [
+        "||example.com^$document",
+        "@@||example.com/path*$document",
+        "@@||example.com^$document,domain=other.test",
+        "@@||example.com^$document,script",
+        "@@||example.com^$document,document",
+    ] {
+        assert!(
+            matches!(parse(line).unwrap(), Parsed::Unsupported { .. }),
+            "{line}"
+        );
+    }
 }

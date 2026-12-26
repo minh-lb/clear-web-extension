@@ -1,0 +1,5 @@
+[
+  "||example.test/exempt/?id=",
+  "||exempt.example.test^",
+  "||example.test/only/|"
+]

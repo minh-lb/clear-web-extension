@@ -4,3 +4,6 @@
 example.test##.ad-slot
 @@||ads.example.*^*wildcard.js|$script,domain=example.test
 ||z-extra.example.test^
+@@||exempt.example.test^$document
+@@||example.test/exempt/?id=$document,subdocument
+@@||example.test/only/|$document,subdocument

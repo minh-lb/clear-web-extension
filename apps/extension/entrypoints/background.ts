@@ -2,6 +2,7 @@ import { Coordinator, type StoragePort } from '../lib/coordinator';
 import type { DnrPort } from '../lib/dnr';
 import { authorize, canonicalHost, parseRequest, SOURCE_IDS, type SourceId, type Result, type SettingsV1 } from '../lib/contracts';
 import { CosmeticIndex } from '../lib/cosmetics';
+import {DocumentExemptions} from '../lib/document-exemptions';
 import {validateCustomDraft,selectorsForHost} from '../lib/custom-rules';
 import {buildCss} from '../lib/selector-css';
 import {downloadSupplemental} from '../lib/supplemental';
@@ -27,7 +28,18 @@ export default defineBackground({
    };
    const control=new Coordinator(dnr,storage);
    let advancedWarningCount=0;
-   async function statusWithDiagnostics(host?:string){const result=await control.status(host);return result.ok?{...result,value:{...result.value as object,advancedWarningCount}}:result;}
+   async function statusWithDiagnostics(url?:URL){
+     let host:string|undefined;
+     try{if(url)host=canonicalHost(url.hostname);}catch{/* unsupported site */}
+     const result=await control.status(host);
+     if(!result.ok)return result;
+     const v=result.value as {documentMode:string;settings:SettingsV1;actual:{enabledRulesets:string[]}};
+     const active=v.settings.sources.filter(s=>s.enabled&&v.actual.enabledRulesets.includes(s.id+'-core')).map(s=>s.id);
+     let sourceDocumentExempt=false;
+     try{sourceDocumentExempt=!!url&&v.documentMode==='enabled'&&(await getDocumentExemptions()).matches(url,active);}
+     catch{return {...result,value:{...v,effectiveMode:'partial',advancedWarningCount}};}
+     return {...result,value:{...v,sourceDocumentExempt,advancedWarningCount}};
+   }
    let cosmetics:Promise<CosmeticIndex>|undefined;
    function getCosmetics(){
      cosmetics??=Promise.all(SOURCE_IDS.map(async id=>{
@@ -36,6 +48,15 @@ export default defineBackground({
        return [id,await response.json()] as const;
      })).then(pairs=>new CosmeticIndex(Object.fromEntries(pairs) as Record<SourceId,unknown>));
      return cosmetics;
+   }
+   let documents:Promise<DocumentExemptions>|undefined;
+   function getDocumentExemptions(){
+     documents??=Promise.all(SOURCE_IDS.map(async id=>{
+       const response=await fetch(chrome.runtime.getURL('rules/'+id+'-documents.json'));
+       if(!response.ok)throw Error('document_exception_data_unavailable');
+       return [id,await response.json()] as const;
+     })).then(pairs=>new DocumentExemptions(Object.fromEntries(pairs) as Record<SourceId,unknown>));
+     return documents;
    }
    const fail=(code:string):Result<never>=>({ok:false,error:{code,message:code,retryable:false}});
    async function tabUrl(id:number):Promise<URL|undefined>{
@@ -54,7 +75,7 @@ export default defineBackground({
          let r=parseRequest(raw);
          let pickerToClear:number|undefined;
          if(!authorize(r,sender,chrome.runtime.id))return fail('not_authorized');
-         if(r.type==='GET_STATUS')return statusWithDiagnostics(r.tabId===undefined?undefined:await tabHost(r.tabId));
+         if(r.type==='GET_STATUS')return statusWithDiagnostics(r.tabId===undefined?undefined:await tabUrl(r.tabId));
          if(r.type==='GET_DIAGNOSTICS')return statusWithDiagnostics();
          if(r.type==='CLEAR_DIAGNOSTICS'){advancedWarningCount=0;return {ok:true,revision:0,value:null};}
          if(r.type==='ADVANCED_REPORT'){advancedWarningCount=Math.min(1000,advancedWarningCount+1);return {ok:true,revision:0,value:null};}
@@ -83,16 +104,18 @@ export default defineBackground({
          if(r.type==='GET_DOCUMENT_POLICY'){
            const id=sender.tab?.id;
            const current=id===undefined?undefined:await tabUrl(id);
-           if(!current||current.origin!==new URL(sender.url!).origin)return fail('unsupported_document');
+           const documentUrl=new URL(sender.url!);
+           if(!current||current.origin!==documentUrl.origin)return fail('unsupported_document');
            const host=canonicalHost(current.hostname);
            const result=await control.status(host);
            if(!result.ok)return result;
            const v=result.value as {documentMode:string;missingExpansion:string[];settings:SettingsV1;actual:{enabledRulesets:string[]}};
            const enabledSourceIds=v.settings.sources.filter(source=>source.enabled&&v.actual.enabledRulesets.includes(source.id+'-core')).map(source=>source.id);
-           const policy=v.documentMode==='enabled'?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
+           const sourceExempt=v.documentMode==='enabled'&&(await getDocumentExemptions()).matches(documentUrl,enabledSourceIds);
+           const policy=v.documentMode==='enabled'&&!sourceExempt?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
            const selected=v.documentMode==='enabled'?[...new Set([...selectorsForHost(v.settings.customRules,host),...policy.selectors])]:[];
            const rendered=buildCss(selected,()=>true);
-           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.documentMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:v.missingExpansion.length>0||policy.partial||rendered.partial,...advancedPolicy(host,v.settings.advancedFilteringEnabled,v.documentMode,enabledSourceIds)}};
+           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.documentMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:v.missingExpansion.length>0||policy.partial||rendered.partial,...advancedPolicy(host,v.settings.advancedFilteringEnabled,v.documentMode,sourceExempt?[]:enabledSourceIds)}};
          }
          if(r.type==='REFRESH_SUPPLEMENTAL'){
            const current=await control.status();if(!current.ok)return current;
