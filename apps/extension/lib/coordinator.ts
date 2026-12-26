@@ -2,7 +2,7 @@ import { canonicalHost, isAllowed, readSettings, SETTINGS_KEY,JOURNAL_KEY, type 
 import { applyDnr, desiredDnr, fingerprint, snapshotDnr, type DnrPort } from './dnr';
 import {validateCustomDraft} from './custom-rules';
 const LAST_KEY='clearweb.lastOperation.v1';
-type Mutation=Extract<Request,{requestId:string}>;
+type Mutation=Exclude<Extract<Request,{requestId:string}>,{type:'CONFIRM_PICKER'}>;
 type Journal={
  transactionId:string;expectedRevision:number;oldSettings:SettingsV1;candidateSettings:SettingsV1;
  oldDnrFingerprint:string;desiredDnrFingerprint:string;phase:'prepared';

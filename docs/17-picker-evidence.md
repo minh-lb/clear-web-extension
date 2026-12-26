@@ -1,0 +1,5 @@
+# Element picker (P1)
+
+The popup starts the picker only on a supported, currently identified tab. A single two-minute session ticket binds a random token to that tab and origin; navigation or closure invalidates it. The isolated top-frame picker highlights candidate elements without persistent mutation, rejects obvious critical interactive targets or selectors, performs a capped preview, and cleans up on Escape, timeout, selection or navigation. A candidate result is data only, accepted from the verified content script with current matching tab/origin/token. It cannot change settings. The trusted popup must explicitly confirm, and the same document must still confirm the selected token; then the standard validated custom rule transaction persists an exact-host rule. No full visited URL, page text or browsing history is retained.
+
+Unit tests validate bounded tickets, scope, selector safety and mutation authorization. Hosted actual Chromium test covers cancel, candidate preview without persistence, confirm, actual hide, preserved form and stale navigation rejection. Production source and other P1 tasks remain separate.

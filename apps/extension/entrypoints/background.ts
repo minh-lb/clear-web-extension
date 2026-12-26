@@ -4,6 +4,7 @@ import { authorize, canonicalHost, parseRequest, SOURCE_IDS, type SourceId, type
 import { CosmeticIndex } from '../lib/cosmetics';
 import {validateCustomDraft,selectorsForHost} from '../lib/custom-rules';
 import {buildCss} from '../lib/selector-css';
+import {PICKER_KEY,newPicker,readPicker,acceptPickerResult} from '../lib/picker-contract';
 
 export default defineBackground({
  type:'module',
@@ -39,13 +40,39 @@ export default defineBackground({
    async function tabHost(id:number):Promise<string|undefined>{
      try{const u=await tabUrl(id);return u?canonicalHost(u.hostname):undefined;}catch{return undefined;}
    }
+   async function pickerState(){return readPicker((await chrome.storage.session.get(PICKER_KEY))[PICKER_KEY]);}
+   async function clearPicker(tabId?:number){const existing=await pickerState();if(tabId===undefined||existing?.tabId===tabId){await chrome.storage.session.remove(PICKER_KEY);if(existing)void chrome.tabs.sendMessage(existing.tabId,{type:'CANCEL_PICKER'},{frameId:0}).catch(()=>undefined);}}
+   chrome.tabs.onRemoved.addListener(id=>{void clearPicker(id).catch(()=>undefined);});
+   chrome.tabs.onUpdated.addListener((id,info)=>{if(info.status==='loading')void clearPicker(id).catch(()=>undefined);});
    chrome.runtime.onMessage.addListener((raw,sender,respond)=>{
      void (async()=>{
        try{
-         const r=parseRequest(raw);
+         let r=parseRequest(raw);
+         let pickerToClear:number|undefined;
          if(!authorize(r,sender,chrome.runtime.id))return fail('not_authorized');
          if(r.type==='GET_STATUS')return control.status(r.tabId===undefined?undefined:await tabHost(r.tabId));
          if(r.type==='GET_DIAGNOSTICS')return control.status();
+         if(r.type==='START_PICKER'){
+           const current=await tabUrl(r.tabId);if(!current)return fail('unsupported_document');
+           const host=canonicalHost(current.hostname);await clearPicker();
+           const ticket=newPicker(r.tabId,current.origin,host,crypto.randomUUID());
+           await chrome.storage.session.set({[PICKER_KEY]:ticket});
+           try{const sent=await chrome.tabs.sendMessage(r.tabId,{type:'START_PICKER',token:ticket.token},{frameId:0});if(sent?.ok!==true)throw Error('picker_unavailable');}catch{await clearPicker(r.tabId);return fail('picker_unavailable');}
+           return {ok:true,revision:0,value:ticket};
+         }
+         if(r.type==='GET_PICKER'){const ticket=await pickerState();return {ok:true,revision:0,value:ticket?.tabId===r.tabId&&ticket.origin===(await tabUrl(r.tabId))?.origin?ticket:null};}
+         if(r.type==='CANCEL_PICKER'){await clearPicker(r.tabId);return {ok:true,revision:0,value:null};}
+         if(r.type==='PICKER_RESULT'){const ticket=await pickerState(),tabId=sender.tab?.id;
+           if(!ticket||tabId===undefined||ticket.tabId!==tabId||ticket.token!==r.token||ticket.origin!==new URL(sender.url!).origin||ticket.origin!==(await tabUrl(tabId))?.origin)return fail('picker_expired');
+           if(r.selector===null){await chrome.storage.session.remove(PICKER_KEY);return {ok:true,revision:0,value:null};}
+           const accepted=acceptPickerResult(ticket,r,tabId,ticket.origin);if(!accepted)return fail('picker_invalid');
+           await chrome.storage.session.set({[PICKER_KEY]:accepted});return {ok:true,revision:0,value:null};
+         }
+         if(r.type==='CONFIRM_PICKER'){const ticket=await pickerState();
+           if(!ticket?.candidate||ticket.tabId!==r.tabId||ticket.token!==r.token||ticket.origin!==(await tabUrl(r.tabId))?.origin)return fail('picker_expired');
+           try{const current=await chrome.tabs.sendMessage(r.tabId,{type:'PICKER_VERIFY',token:r.token},{frameId:0});if(current?.ok!==true)return fail('picker_expired');}catch{return fail('picker_expired');}
+           pickerToClear=r.tabId;r={type:'ADD_CUSTOM_RULE',draft:{kind:'cosmetic',hostname:ticket.hostname,selector:ticket.candidate.selector},requestId:r.requestId,expectedRevision:r.expectedRevision};
+         }
          if(r.type==='VALIDATE_CUSTOM_RULE'){const valid=validateCustomDraft(r.draft);return {ok:true,revision:0,value:valid};}
          if(r.type==='GET_DOCUMENT_POLICY'){
            const id=sender.tab?.id;
@@ -67,6 +94,7 @@ export default defineBackground({
            if(r.tabId!==undefined&&await tabHost(r.tabId)!==canonicalHost(r.hostname))return fail('tab_origin_changed');
          }
          const result=await control.mutate(r);
+         if(result.ok&&pickerToClear!==undefined)await clearPicker(pickerToClear).catch(()=>undefined);
          if(result.ok&&r.type!=='SET_LANGUAGE'){
            void cosmetics?.then(index=>index.clearCache()).catch(()=>undefined);
            try{const tabs=await chrome.tabs.query({});
