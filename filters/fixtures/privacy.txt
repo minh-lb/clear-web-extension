@@ -1,0 +1,2 @@
+! Synthetic development fixture. Not EasyPrivacy.
+||tracker.example.test^$xmlhttprequest

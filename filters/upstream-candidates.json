@@ -1,0 +1,317 @@
+{
+  "schemaVersion": 1,
+  "purpose": "Pinned candidate inventory only; not a redistribution or build lock",
+  "sources": [
+    {
+      "id": "ads",
+      "upstream": "https://github.com/easylist/easylist",
+      "commit": "17ca7b6480fc17617e6db278183bab3b37cf87a6",
+      "template": "easylist.template",
+      "files": [
+        {
+          "path": "easylist.template",
+          "sha256": "a78a33acaa73d720a6ee5c295936cb4132c04c7b280dd49cbf339ecce1caaa95"
+        },
+        {
+          "path": "template_header.txt",
+          "sha256": "e26bcd79683f06f67c2bf374442ea615e9a20446d961075cceb9739a4e973b51"
+        },
+        {
+          "path": "easylist/easylist_general_block.txt",
+          "sha256": "e182938fecad81cddb6f846e0d752ce4738c4ef9ef21250983cf382ad395f27f"
+        },
+        {
+          "path": "easylist/easylist_general_block_dimensions.txt",
+          "sha256": "7ace812fc0cc8ae9080816970fe5f69c22989aaec154aa510428ac08dab21ca6"
+        },
+        {
+          "path": "easylist/easylist_general_block_popup.txt",
+          "sha256": "7fc211fe028499c385c42c52fce8ab6e26b2621f26c10ac9389534db399d6784"
+        },
+        {
+          "path": "easylist/easylist_general_hide.txt",
+          "sha256": "eaf2ef9bd1c78d9c6a0527d8e7a18bcdf09bdb2bb163a76578c5a61ccb4ad8e8"
+        },
+        {
+          "path": "easylist/easylist_allowlist_general_hide.txt",
+          "sha256": "acc7cb3b40f0818b8070c1448087a8ced82eaba71bcf46a6ea1c3e481a227015"
+        },
+        {
+          "path": "easylist/easylist_adservers.txt",
+          "sha256": "16cdcb92f16233a9a6cd9127c968ecabda80b39a8f7a158dc9f0f56abfdf7e76"
+        },
+        {
+          "path": "easylist/easylist_adservers_popup.txt",
+          "sha256": "1de44b852013503c405d28e05e549e7f9b022dc7162d04933102bdfa4ce9f255"
+        },
+        {
+          "path": "easylist_adult/adult_adservers.txt",
+          "sha256": "a01a92883ccff848d3b945faf2b2ebd07e9dd0bd3a4c400404004173f89d1169"
+        },
+        {
+          "path": "easylist_adult/adult_adservers_popup.txt",
+          "sha256": "a19aebae217b016aaf3456363d8014970a1ef26180e82f40fbbad947c417641d"
+        },
+        {
+          "path": "easylist/easylist_thirdparty.txt",
+          "sha256": "af5be4522eb82f903d8dfd68c6e1a39b6d54423e0436fc055ccd59988027b23e"
+        },
+        {
+          "path": "easylist/easylist_thirdparty_popup.txt",
+          "sha256": "2a9ebf6cceecb6e62dd9afb30ad469465fa58dc04f65cc7c37c9451e88256f3d"
+        },
+        {
+          "path": "easylist_adult/adult_thirdparty.txt",
+          "sha256": "6b8d9d56fa22fd0668040c29afd569909683235a16d5394e521afa9000abfe84"
+        },
+        {
+          "path": "easylist_adult/adult_thirdparty_popup.txt",
+          "sha256": "e7a619a478a3fd1a7d7fc178053aca2434b20176735e89a4d00e7753fe34904d"
+        },
+        {
+          "path": "easylist/easylist_specific_block.txt",
+          "sha256": "80951130acaa0336ebf33d6d43c542958a244aded8c6a9463dce6f7e20a2713c"
+        },
+        {
+          "path": "easylist/easylist_specific_block_popup.txt",
+          "sha256": "f61a3d600785cff30b36b2b6a9e7ee967321b822f9476294cf2ca2ce4b7ffd34"
+        },
+        {
+          "path": "easylist_adult/adult_specific_block.txt",
+          "sha256": "7cd80e67f70615794990adf8c1b62262f0c3ca340605dcc587a826668c69bc33"
+        },
+        {
+          "path": "easylist_adult/adult_specific_block_popup.txt",
+          "sha256": "b9423beb5794132d68de0e4b9f59570c5d25c7952cdb91b3a9285d680f730814"
+        },
+        {
+          "path": "easylist/easylist_specific_hide.txt",
+          "sha256": "707eace42cf20ebe77c9d5d7d8a3fa55bf958cb251776ae547c733857c37a261"
+        },
+        {
+          "path": "easylist/easylist_specific_hide_abp.txt",
+          "sha256": "0687c16c7f181bf7e6a92694b8256fd599ceeeac9001f68a9f491ae3be86cb3c"
+        },
+        {
+          "path": "easylist_adult/adult_specific_hide.txt",
+          "sha256": "1c1ffd1061e77dff8302834c1211526ac47e71447a3e1216b2061ef4abffd0cb"
+        },
+        {
+          "path": "easylist/easylist_allowlist.txt",
+          "sha256": "b9d84c116b47cd35e5effcfe5ffb71cc9853b04f1ff10a6f73546deee1853f2f"
+        },
+        {
+          "path": "easylist/easylist_allowlist_dimensions.txt",
+          "sha256": "c6883a360bad74d22493cb5a644d1dafd9dff43932b9547f870b483ed63f1b2a"
+        },
+        {
+          "path": "easylist/easylist_allowlist_popup.txt",
+          "sha256": "e8a5dc04c65be4482fd6617c724e02b4faac66fafc4a128015407d28c7c48b41"
+        },
+        {
+          "path": "easylist_adult/adult_allowlist.txt",
+          "sha256": "79e8ea566e5a85b894a0c0fae64327bbeca7efd32532e1709dc7ce8abd5a1e84"
+        },
+        {
+          "path": "easylist_adult/adult_allowlist_popup.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        }
+      ],
+      "licenseReference": "https://easylist.to/pages/licence.html",
+      "licenseCandidate": "GPL-3.0-or-later OR CC-BY-SA-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "status": "candidate-not-approved"
+    },
+    {
+      "id": "privacy",
+      "upstream": "https://github.com/easylist/easylist",
+      "commit": "17ca7b6480fc17617e6db278183bab3b37cf87a6",
+      "template": "easyprivacy.template",
+      "files": [
+        {
+          "path": "easyprivacy.template",
+          "sha256": "c12d9a5c35ce18dfd5cd986ea48930ef74d6a4872a19cc2a388d03f733ae76fa"
+        },
+        {
+          "path": "template_header.txt",
+          "sha256": "e26bcd79683f06f67c2bf374442ea615e9a20446d961075cceb9739a4e973b51"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_general.txt",
+          "sha256": "caee95c650c195b552f689db7388cdacc1224eabadd613b0ef6f53439e65cbbe"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_general_emailtrackers.txt",
+          "sha256": "7b9b3a77b8566603f444741dc61d1098e1d866bfd2be4936c7ed80edb3c69d52"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_trackingservers_general.txt",
+          "sha256": "6598a2b1324773b1ea4e875c8792d47eb1aa56cbfb233b6e78335006f39593a4"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_trackingservers_thirdparty.txt",
+          "sha256": "44796c56ba18f1cb5c606482c74f39914c60adccf431ddb68380392fc19f6f25"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_trackingservers_mining.txt",
+          "sha256": "02cfebfc3b402172cc4cbb0cb8a9ecb06423b770b451207afa6b8580d21e1cef"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_trackingservers_admiral.txt",
+          "sha256": "561a69bb82ab6fab7ffd11e3bfb5a4d88ab81a20b737cb6373ec4a9289eb88c5"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_trackingservers_notifications.txt",
+          "sha256": "250d26c4fd73bd105fc8b0717be519bfd181358977de206935dbc58bfe4a66f6"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_trackingservers.txt",
+          "sha256": "df240b596ceb5833287704cfe455d047ffd2a09804ac82782e077e17c1b55fec"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_trackingservers_international.txt",
+          "sha256": "1c199bd3c679a9d63ca9f1b4db8bf6f73af187b5bc31006fc2ff750b7340767e"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_thirdparty.txt",
+          "sha256": "a6536e6fd2d55667e28001ff3330409f032b9c7808ee0a2086c1203ebe5d76f3"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_thirdparty_international.txt",
+          "sha256": "ad233821901f752d588d12b2696c8ca6d3cc46e59889911e87071fd7b41f8d40"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific.txt",
+          "sha256": "ca497ce4e8dd2e5750aac4e6b6f6a7a448f82e930b5c42ed6796ecd768906c58"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_perimeterx.txt",
+          "sha256": "f61fe6de775eb7ee5d6a216d29de2741375e924de5af656b4664a402535315ee"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_abp.txt",
+          "sha256": "1e7383786e9a29b4a13dfc39c25805c5dc010ec7dd4a6591be85bd076976f7e4"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_uBO.txt",
+          "sha256": "0d94fe211b6c9e0b928d49ede3bcc3c4dbb7181179f9b638c03087b1ace20fd5"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_dataunlocker.txt",
+          "sha256": "488270e65eff59a4e68a79bf74e5c8c674661cbf09d7b04d9d488094cb75f638"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_a8net.txt",
+          "sha256": "8faabea9237b838df4f8bc07d5b715c60cb73384bc6a8cf5a38ff94ae2a27761"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_plausible.txt",
+          "sha256": "4018e0682bc5cc90b8c27ea8dd2c01e831bfd4abbda2bcfe8a571f6ef60266ff"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_tracedock.txt",
+          "sha256": "c479fe0e94c28c93ae6b3106f5138174f5273228afc6b3480d674aa3af04f880"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_at-internet.txt",
+          "sha256": "9f3c0f56babe4124e4292fc5a4a08ccfabb9462a927c76942771db031c0aabdb"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_adobe.txt",
+          "sha256": "05276dc9ba854b3c9bd5ae552ada5c9daad0fd5b516624a5dbaa4d8715fb61c7"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_acton.txt",
+          "sha256": "e15141304d461c8dc1a1a1cd0e2c7842ef5446128830190e654695daa2e963be"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_otto.txt",
+          "sha256": "58a1924d88f485425a081706d13ac0aab12f33e70fbf943f33bc603658d3b0ad"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_commanders-act.txt",
+          "sha256": "cc242b6112fd2ee0b0ccd5a7d64acb09f00673c737d1a6809490f4970e1fabb0"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_ingenious-technologies.txt",
+          "sha256": "7dc5637b8b56eae2a8f0c70d30bd23ac9df2aa34512f5c8145e6dc09680bad30"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_np6.txt",
+          "sha256": "ea7724d7b9e54aa68e54a883eaac622445ed31e57e591901291df8d26fa68105"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_criteo.txt",
+          "sha256": "5997f03d27685f9c4c65b245f617c956ed716415a8a73bb4d877f8d01e6dd8b3"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_oracle.txt",
+          "sha256": "4173ff398582ca07aa283ff432310a7bd82c0a24e13ace21c4218f67d4eb1146"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_ad-ebis.txt",
+          "sha256": "8f60dd67c0964a3327d8d42b4cadfb700d5dc771f17968c41329b95bcca4360f"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_eulerian.txt",
+          "sha256": "d1889b1f5b08a69d7311b22e554bef7263e608b5447ffc2059abda368e7eb46b"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_keyade.txt",
+          "sha256": "74333c186cd8d6da5029f89b8ebdd13d4affd38127d7ebc762f4e20095d55521"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_lead-forensics.txt",
+          "sha256": "8a13daf9082d29baa36b442d167d665bff254e96278d63eb061db967487be02f"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_webtrekk.txt",
+          "sha256": "0639705fd02fcf529f7958c9cd16885924f1bb87d95f6d09f61747601ed14302"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_wizaly.txt",
+          "sha256": "d714058e3fcfea6fc7ce56c4fb56fbbb5e990cf15586593932a6a01de1a72cd2"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_cname_branch.txt",
+          "sha256": "20a72d1b4fc656d6090bf90608beb4c5cfeffa2f6f59424e7f5bfdfa8704615d"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_specific_international.txt",
+          "sha256": "3f29066683bf7d1a08cd9a34caebd98f3917dcd6ccf4a34a3daa5c5fb490bafd"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_allowlist.txt",
+          "sha256": "2cd68bd1349f3b9bdd0429e23adfcce4611a04479b3ff5684f80de5f11e07b88"
+        },
+        {
+          "path": "easyprivacy/easyprivacy_allowlist_international.txt",
+          "sha256": "b9041991d7908f770769f9a17a1b22817e9f2274b6d470cc41f78cba2aea8574"
+        }
+      ],
+      "licenseReference": "https://easylist.to/pages/licence.html",
+      "licenseCandidate": "GPL-3.0-or-later OR CC-BY-SA-3.0-or-later",
+      "attribution": "The EasyList authors (https://easylist.to/)",
+      "status": "candidate-not-approved"
+    },
+    {
+      "id": "vn",
+      "upstream": "https://github.com/abpvn/abpvn",
+      "commit": "78b05d677273f1ce6ad5be9ddabfe444148bbe0c",
+      "files": [
+        {
+          "path": "filter/abpvn.txt",
+          "sha256": "2003a0d06fba2c9a1cc7b5524e5c6cebc57abe85ddec6abbb51ae49a165056d9"
+        },
+        {
+          "path": "LICENSE",
+          "sha256": "957af33432d6513759bb8215595062351873aff6f538af9a08766aa3ce39f25d"
+        }
+      ],
+      "licenseReference": "https://github.com/abpvn/abpvn/blob/78b05d677273f1ce6ad5be9ddabfe444148bbe0c/LICENSE",
+      "licenseCandidate": "GPL-3.0-only (upstream header GPLv3; version scope pending review)",
+      "attribution": "ABPVN",
+      "status": "candidate-not-approved"
+    }
+  ]
+}
