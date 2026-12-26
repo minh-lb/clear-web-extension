@@ -27,6 +27,12 @@ test('TC-P1-004/005 custom network precedence and exact-host cosmetic rules',asy
    await mutate({type:'SET_GLOBAL_MODE',mode:'paused'});expect(await fetchAsset()).toBe(true);
    await mutate({type:'SET_GLOBAL_MODE',mode:'enabled'});expect(await fetchAsset()).toBe(false);
    await mutate({type:'REMOVE_CUSTOM_RULE',id:block.customRules[0].id});expect(await fetchAsset()).toBe(true);
+   const exact=await mutate({type:'ADD_CUSTOM_RULE',draft:{...draft,pattern:`|http://custom.example.test:${port}/Asset?Token=AbC|`}});
+   const exactFetch=(path:string)=>page.evaluate(async(url)=>{try{await fetch(url);return true;}catch{return false;}},`http://custom.example.test:${port}${path}`);
+   expect(await exactFetch('/Asset?Token=AbC')).toBe(false);
+   expect(await exactFetch('/asset?Token=AbC')).toBe(true);
+   expect(await exactFetch('/Asset?Token=abc')).toBe(true);
+   await mutate({type:'REMOVE_CUSTOM_RULE',id:exact.customRules[0].id});
    const css=await mutate({type:'ADD_CUSTOM_RULE',draft:{kind:'cosmetic',hostname:'example.test',selector:'#custom'}});
    await expect(page.locator('#custom')).toBeHidden();await expect(page.getByText('Keep')).toBeVisible();
    await page.goto(`http://sub.example.test:${port}/page`);await expect(page.locator('#custom')).toBeVisible();
