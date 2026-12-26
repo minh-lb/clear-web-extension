@@ -24,14 +24,14 @@ test('TC-UI: popup, editable options, locale, privacy summary and persistence',a
    const options=await context.newPage();await options.setViewportSize({width:900,height:850});await options.goto(`chrome-extension://${id}/options.html`);
    await expect(options.getByRole('heading',{name:'General'})).toBeVisible();
    const source=options.getByRole('switch',{name:'Tracker rules fixture'});
-   await expect(source).toBeChecked();await source.uncheck();await expect(source).not.toBeChecked();await expect(source).toBeEnabled();
+   await expect(source).toBeChecked();await source.click();await expect(source).not.toBeChecked();await expect(source).toBeEnabled();
    await options.getByLabel('Hostname',{exact:true}).fill('example.test');
    await options.getByRole('checkbox',{name:'Include subdomains',exact:true}).check();
    await options.getByRole('button',{name:'Add exception'}).click();
    await expect(options.getByRole('button',{name:'Remove example.test'})).toBeVisible();
    await options.getByLabel('Search exceptions').fill('nomatch');await expect(options.getByRole('button',{name:'Remove example.test'})).toHaveCount(0);
    await options.getByLabel('Search exceptions').clear();await expect(options.getByRole('button',{name:'Remove example.test'})).toBeVisible();
-   await options.getByRole('checkbox',{name:'Include subdomains example.test'}).uncheck();
+   await options.getByRole('checkbox',{name:'Include subdomains example.test'}).click();
    await expect(options.getByRole('checkbox',{name:'Include subdomains example.test'})).not.toBeChecked();
    await options.getByLabel('Hostname',{exact:true}).fill('https://invalid.test');
    await options.getByRole('button',{name:'Add exception'}).click();
