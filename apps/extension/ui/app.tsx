@@ -4,6 +4,7 @@ import {canonicalHost,readSettings,type Request,type Language,type SourceId} fro
 import {classifyTab,locale,siteScope,summary,type RuntimeStatus,type TabSite} from './model';
 import {en,vi,type Key} from './messages';
 import {CustomEditor} from './custom-editor';
+import type {PickerTicket} from '../lib/picker-contract';
 type Mutation=Extract<Request,{requestId:string}>;
 type Payload=Mutation extends infer U?U extends Mutation?Omit<U,'requestId'|'expectedRevision'>:never:never;
 function SymbolIcon(){return <svg width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2 21 6v6c0 5.5-8 9-9 10-1-.7-9-4.5-9-10V6l9-4Z" fill="currentColor" opacity=".2"/><path d="M12 2 21 6v6c0 5.5-8 9-9 10-1-.7-9-4.5-9-10V6l9-4Z" stroke="currentColor" stroke-width="1.7"/><path d="m7.5 12 3 3 6-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>;}
@@ -27,6 +28,7 @@ export function App({popup}:{popup:boolean}){
  const [hostname,setHostname]=useState('');
  const [suffix,setSuffix]=useState(false);
  const [query,setQuery]=useState('');
+ const [picker,setPicker]=useState<PickerTicket>();
  const inFlight=useRef(false);
  const lang=locale(status?.settings.language??'system',navigator.language);
  const text=(k:Key)=>lang==='vi'?vi[k]:en[k];
@@ -42,6 +44,7 @@ export function App({popup}:{popup:boolean}){
      let id:number|undefined;
      if(popup){const [tab]=await chrome.tabs.query({active:true,currentWindow:true});id=tab?.id;setTabId(id);setSite(classifyTab(tab?.url));}
      await fetchStatus(id);
+     if(popup&&id!==undefined){const r=await chrome.runtime.sendMessage({type:'GET_PICKER',tabId:id});if(r?.ok===true)setPicker(r.value??undefined);}
    }catch{setError('error');}
    finally{inFlight.current=false;setBusy(false);}
  }
@@ -59,6 +62,7 @@ export function App({popup}:{popup:boolean}){
    finally{inFlight.current=false;setBusy(false);}
  }
  const openOptions=(anchor?:string)=>{if(anchor)void chrome.tabs.create({url:chrome.runtime.getURL('options.html#'+anchor)});else void chrome.runtime.openOptionsPage();};
+ async function pickerAction(type:'START_PICKER'|'GET_PICKER'|'CANCEL_PICKER'){if(tabId===undefined||inFlight.current)return;inFlight.current=true;setBusy(true);setError(undefined);try{const r=await chrome.runtime.sendMessage({type,tabId});if(r?.ok!==true)throw Error('picker');setPicker(r.value??undefined);}catch{setError('error');}finally{inFlight.current=false;setBusy(false);}}
  async function reloadTab(){if(tabId===undefined)return;try{await chrome.tabs.reload(tabId);setReload(false);}catch{setError('reloadError');}}
  const setting=status?.settings;
  const scope=setting&&site.supported?siteScope(setting,site.host):undefined;
@@ -88,6 +92,7 @@ export function App({popup}:{popup:boolean}){
        {site.supported&&scope?<><Switch label={text('site')} checked={!scope.allowlisted} disabled={disabled||scope.inherited} onChange={checked=>void change({type:'SET_SITE_ALLOWLIST',hostname:site.host,value:!checked,includeSubdomains:scope.exact?.includeSubdomains??false,tabId})}/>{scope.inherited&&<p class="muted">{text('inherited')}</p>}</>:<p class="muted">{text('unsupportedHost')}</p>}
        <button class="primary wide" disabled={disabled} onClick={()=>void change({type:'SET_GLOBAL_MODE',mode:global?'paused':'enabled'})}>{text(global?'pause':'resume')}</button>
        <p class="muted">{text('reloadNotice')}</p>{reload&&tabId!==undefined&&<button class="secondary wide" onClick={()=>void reloadTab()}>{text('reload')}</button>}
+       {site.supported&&tabId!==undefined&&<><button class="secondary wide" disabled={disabled} onClick={()=>void pickerAction('START_PICKER')}>{text('pick')}</button>{picker&&<div class="preview"><p>{text('pickerHint')}</p>{picker.candidate?<><strong>{text('pickerSelected')}</strong><code>{picker.candidate.selector}</code><small>{picker.candidate.count}{picker.candidate.truncated?'+':''} {text('matches')}</small><button class="primary" disabled={disabled} onClick={async()=>{if(await change({type:'CONFIRM_PICKER',tabId,token:picker.token}))setPicker(undefined);}}>{text('pickerConfirm')}</button></>:<button class="secondary" disabled={disabled} onClick={()=>void pickerAction('GET_PICKER')}>{text('pickerRefresh')}</button>}<button class="secondary" disabled={disabled} onClick={()=>void pickerAction('CANCEL_PICKER')}>{text('pickerCancel')}</button></div>}</>}
      </Card>:<Card id="general"><h2>{text('general')}</h2>
        <Switch label={text('global')} checked={global} disabled={disabled} onChange={checked=>void change({type:'SET_GLOBAL_MODE',mode:checked?'enabled':'paused'})}/>
        <label class="field">{text('language')}<select aria-label={text('language')} disabled={disabled} value={setting.language} onChange={e=>void change({type:'SET_LANGUAGE',language:e.currentTarget.value as Language})}><option value="system">{text('system')}</option><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label>

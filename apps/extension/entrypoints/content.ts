@@ -1,3 +1,4 @@
+import {startPicker} from '../lib/picker-dom';
 import { buildCss } from '../lib/selector-css';
 
 export default defineContentScript({
@@ -35,8 +36,16 @@ export default defineContentScript({
      }catch{/* No confirmed policy: no CSS. */}
      finally{if(timeout!==undefined)clearTimeout(timeout);}
    }
-   chrome.runtime.onMessage.addListener((message,sender)=>{
-     if(sender.id!==chrome.runtime.id||message?.type!=='POLICY_INVALIDATE'||!Number.isSafeInteger(message.revision)||message.revision<latestRevision)return;
+   let stopPicker:(()=>void)|undefined;
+   let selectedToken:string|undefined;
+   chrome.runtime.onMessage.addListener((message,sender,respond)=>{
+     if(sender.id!==chrome.runtime.id)return;
+     if(message?.type==='START_PICKER'&&typeof message.token==='string'&&message.token.length<=128&&document.documentElement){
+       stopPicker?.();selectedToken=undefined;stopPicker=startPicker(message.token,r=>{selectedToken=r.selector!==null?r.token:undefined;void chrome.runtime.sendMessage(r).catch(()=>undefined);});respond({ok:true});return;
+     }
+     if(message?.type==='PICKER_VERIFY'){respond({ok:typeof message.token==='string'&&message.token===selectedToken});return;}
+     if(message?.type==='CANCEL_PICKER'){stopPicker?.();stopPicker=undefined;selectedToken=undefined;return;}
+     if(message?.type!=='POLICY_INVALIDATE'||!Number.isSafeInteger(message.revision)||message.revision<latestRevision)return;
      latestRevision=message.revision;void refresh();
    });
    window.addEventListener('pageshow',event=>{if(event.persisted)void refresh();});
