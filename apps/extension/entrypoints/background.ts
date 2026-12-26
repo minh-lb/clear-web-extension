@@ -4,6 +4,7 @@ import { authorize, canonicalHost, parseRequest, SOURCE_IDS, type SourceId, type
 import { CosmeticIndex } from '../lib/cosmetics';
 import {validateCustomDraft,selectorsForHost} from '../lib/custom-rules';
 import {buildCss} from '../lib/selector-css';
+import {advancedPolicy} from '../lib/advanced-policy';
 import {PICKER_KEY,newPicker,readPicker,acceptPickerResult} from '../lib/picker-contract';
 
 export default defineBackground({
@@ -24,6 +25,8 @@ export default defineBackground({
      async remove(key){await restored;await chrome.storage.local.remove(key);}
    };
    const control=new Coordinator(dnr,storage);
+   let advancedWarningCount=0;
+   async function statusWithDiagnostics(host?:string){const result=await control.status(host);return result.ok?{...result,value:{...result.value as object,advancedWarningCount}}:result;}
    let cosmetics:Promise<CosmeticIndex>|undefined;
    function getCosmetics(){
      cosmetics??=Promise.all(SOURCE_IDS.map(async id=>{
@@ -50,8 +53,10 @@ export default defineBackground({
          let r=parseRequest(raw);
          let pickerToClear:number|undefined;
          if(!authorize(r,sender,chrome.runtime.id))return fail('not_authorized');
-         if(r.type==='GET_STATUS')return control.status(r.tabId===undefined?undefined:await tabHost(r.tabId));
-         if(r.type==='GET_DIAGNOSTICS')return control.status();
+         if(r.type==='GET_STATUS')return statusWithDiagnostics(r.tabId===undefined?undefined:await tabHost(r.tabId));
+         if(r.type==='GET_DIAGNOSTICS')return statusWithDiagnostics();
+         if(r.type==='CLEAR_DIAGNOSTICS'){advancedWarningCount=0;return {ok:true,revision:0,value:null};}
+         if(r.type==='ADVANCED_REPORT'){advancedWarningCount=Math.min(1000,advancedWarningCount+1);return {ok:true,revision:0,value:null};}
          if(r.type==='START_PICKER'){
            const current=await tabUrl(r.tabId);if(!current)return fail('unsupported_document');
            const host=canonicalHost(current.hostname);await clearPicker();
@@ -86,7 +91,7 @@ export default defineBackground({
            const policy=v.effectiveMode==='enabled'?await (await getCosmetics()).forDocument(host,enabledSourceIds,result.revision):{selectors:[],partial:false};
            const selected=v.effectiveMode==='enabled'?[...new Set([...selectorsForHost(v.settings.customRules,host),...policy.selectors])]:[];
            const rendered=buildCss(selected,()=>true);
-           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.effectiveMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:policy.partial||rendered.partial}};
+           return {ok:true,revision:result.revision,value:{revision:result.revision,effectiveMode:v.effectiveMode,enabledSourceIds,cosmeticSelectorGroups:selected.slice(0,rendered.count),partial:policy.partial||rendered.partial,...advancedPolicy(host,v.settings.advancedFilteringEnabled,v.effectiveMode,enabledSourceIds)}};
          }
          if(r.type==='SET_SITE_ALLOWLIST'){
            const popup=new URL(sender.url!).pathname==='/popup.html';

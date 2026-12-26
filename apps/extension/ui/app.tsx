@@ -96,6 +96,7 @@ export function App({popup}:{popup:boolean}){
      </Card>:<Card id="general"><h2>{text('general')}</h2>
        <Switch label={text('global')} checked={global} disabled={disabled} onChange={checked=>void change({type:'SET_GLOBAL_MODE',mode:checked?'enabled':'paused'})}/>
        <label class="field">{text('language')}<select aria-label={text('language')} disabled={disabled} value={setting.language} onChange={e=>void change({type:'SET_LANGUAGE',language:e.currentTarget.value as Language})}><option value="system">{text('system')}</option><option value="en">English</option><option value="vi">Tiếng Việt</option></select></label>
+       <Switch label={text('advanced')} checked={setting.advancedFilteringEnabled} disabled={disabled} onChange={enabled=>void change({type:'SET_ADVANCED',enabled})}/><p class="muted">{text('advancedNote')}</p>
        <p class="muted">{text('theme')} · {text('reloadNotice')}</p>
      </Card>}
      {popup?<Card><h2>{text('sources')}</h2><div class="metric"><strong>{result?.activeSources??0}/3</strong><span>{text('activeSources')}</span></div><p class="muted">{text('version')}: fixture-v1</p><div class="actions"><button class="secondary" onClick={()=>openOptions('filters')}>{text('manage')}</button><button class="secondary" onClick={()=>openOptions('diagnostics')}>{text('troubleshoot')}</button></div></Card>:<>
@@ -106,7 +107,7 @@ export function App({popup}:{popup:boolean}){
        </Card>
        <Card id="filters"><h2>{text('sources')}</h2>{setting.sources.map(s=><div class="source" key={s.id}><Switch label={text(s.id as SourceId)} checked={s.enabled} disabled={disabled} onChange={enabled=>void change({type:'SET_SOURCE_ENABLED',sourceId:s.id,enabled})}/><small>{text('fixture')} · fixture-v1 · {status.actual.enabledRulesets.includes(s.id+'-core')?text('on'):text('off')}</small></div>)}</Card>
        <CustomEditor rules={setting.customRules} text={text} disabled={disabled} add={draft=>change({type:'ADD_CUSTOM_RULE',draft})} remove={id=>change({type:'REMOVE_CUSTOM_RULE',id})}/>
-       <Card id="diagnostics"><h2>{text('diagnostics')}</h2><p role="status" class={status.matching?'good':'error'}>{text(status.matching?'match':'mismatch')}</p><p class="muted">{text('counter')}</p><p class="muted">{text('activeSources')}: {status.actual.enabledRulesets.length} / 3</p><button class="secondary" onClick={exportDiagnostics}>{text('export')}</button></Card>
+       <Card id="diagnostics"><h2>{text('diagnostics')}</h2><p role="status" class={status.matching?'good':'error'}>{text(status.matching?'match':'mismatch')}</p><p class="muted">{text('counter')}</p><p>{text('advancedWarnings')}: {status.advancedWarningCount??0}</p><button class="secondary" disabled={disabled} onClick={async()=>{try{await chrome.runtime.sendMessage({type:'CLEAR_DIAGNOSTICS'});await load();}catch{setError('error');}}}>{text('clearWarnings')}</button><p class="muted">{text('activeSources')}: {status.actual.enabledRulesets.length} / 3</p><button class="secondary" onClick={exportDiagnostics}>{text('export')}</button></Card>
        <Card id="about"><h2>{text('about')}</h2><p>{text('version')}: {chrome.runtime.getManifest().version}</p><p>{text('privacyNote')}</p><p>{text('licenses')}</p><p>{text('permissionNote')}</p></Card>
      </>}
    </>}
