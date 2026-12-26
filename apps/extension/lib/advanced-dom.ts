@@ -16,7 +16,7 @@ export function runProcedures(rules:readonly Procedure[],warn:()=>void):()=>void
  if(!rules.length||!document.documentElement)return()=>undefined;
  const queue=new BoundedQueue<Work>(2000);
  const hidden=new Set<Element>();let active=true;let pending:number|undefined;
- const marker='clearweb-procedure-'+crypto.randomUUID().replaceAll('-','');
+ const marker='clearweb-procedure-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),byte=>byte.toString(16).padStart(2,'0')).join('');
  const style=document.createElement('style');style.textContent='.'+marker+'{display:none!important}';document.documentElement.append(style);
  let observer:MutationObserver|undefined;
  function stop(){
