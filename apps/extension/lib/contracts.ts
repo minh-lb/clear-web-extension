@@ -1,6 +1,7 @@
 import { parse } from 'tldts';
 import {safeSelector} from './selector-css';
 import type {PickerResult} from './picker-contract';
+import {readSupplemental,defaultSupplemental,type Supplemental} from './supplemental';
 import {readCustomRules,validateCustomDraft,type CustomRule,type CustomDraft} from './custom-rules';
 
 export const SETTINGS_KEY = 'clearweb.settings.v1';
@@ -13,7 +14,7 @@ export type SiteRule = { hostname: string; includeSubdomains: boolean; allowlist
 export type FilterSource = { id: SourceId; enabled: boolean; kind: 'bundled'; version: string; status: 'ready' | 'stale' | 'error' };
 export type SettingsV1 = {
   schemaVersion: 1; revision: number; protectionMode: ProtectionMode;
-  sites: SiteRule[]; sources: FilterSource[]; customRules: CustomRule[]; advancedFilteringEnabled: boolean; language: Language;
+  sites: SiteRule[]; sources: FilterSource[]; customRules: CustomRule[]; supplemental: Supplemental; advancedFilteringEnabled: boolean; language: Language;
 };
 type Mutation = {requestId: string; expectedRevision: number};
 export type Request =
@@ -31,6 +32,8 @@ export type Request =
   | ({type:'ADD_CUSTOM_RULE';draft:CustomDraft}&Mutation)
   | ({type:'REMOVE_CUSTOM_RULE';id:number}&Mutation)
   | ({type:'SET_ADVANCED';enabled:boolean}&Mutation)
+  | ({type:'SET_SUPPLEMENTAL_ENABLED';enabled:boolean}&Mutation)
+  | ({type:'REFRESH_SUPPLEMENTAL'}&Mutation)
   | ({type:'SET_GLOBAL_MODE';mode:ProtectionMode}&Mutation)
   | ({type:'SET_SITE_ALLOWLIST';hostname:string;tabId?:number;value:boolean;includeSubdomains:boolean}&Mutation)
   | ({type:'SET_SOURCE_ENABLED';sourceId:SourceId;enabled:boolean}&Mutation)
@@ -59,7 +62,7 @@ export function siteRegex(input: string): string {
 }
 
 export function defaultSettings(): SettingsV1 {
-  return {schemaVersion:1,revision:0,protectionMode:'enabled',sites:[],sources:SOURCE_IDS.map(id=>({id,enabled:true,kind:'bundled',version:'unbundled',status:'error'})),customRules:[],advancedFilteringEnabled:false,language:'system'};
+  return {schemaVersion:1,revision:0,protectionMode:'enabled',sites:[],sources:SOURCE_IDS.map(id=>({id,enabled:true,kind:'bundled',version:'unbundled',status:'error'})),customRules:[],supplemental:defaultSupplemental(),advancedFilteringEnabled:false,language:'system'};
 }
 
 function object(value: unknown): Record<string, unknown> {
@@ -88,7 +91,7 @@ export function readSettings(value: unknown): SettingsV1 {
     return {id:e.id, enabled:e.enabled, kind:'bundled' as const, version:e.version,status:e.status as FilterSource['status']};
   });
   if (new Set(sources.map(e => e.id)).size !== SOURCE_IDS.length) throw new Error('migration_failed');
-  return {schemaVersion:1,revision:s.revision,protectionMode:s.protectionMode,sites,sources,customRules:readCustomRules(s.customRules),advancedFilteringEnabled:s.advancedFilteringEnabled,language:s.language};
+  return {schemaVersion:1,revision:s.revision,protectionMode:s.protectionMode,sites,sources,customRules:readCustomRules(s.customRules),supplemental:readSupplemental(s.supplemental),advancedFilteringEnabled:s.advancedFilteringEnabled,language:s.language};
 }
 function exactKeys(o:Record<string,unknown>, allow:readonly string[]) {
   if (Object.keys(o).some(key=>!allow.includes(key))) throw new Error('invalid_message');
@@ -111,6 +114,8 @@ export function parseRequest(value:unknown): Request {
     case 'CONFIRM_PICKER': exactKeys(r,[...keys,'tabId','token']);if(!int(r.tabId)||typeof r.token!=='string'||!r.token||r.token.length>128)throw Error('invalid_message');break;
     case 'ADD_CUSTOM_RULE': exactKeys(r,[...keys,'draft']);validateCustomDraft(r.draft);break;
     case 'REMOVE_CUSTOM_RULE': exactKeys(r,[...keys,'id']);if(!int(r.id)||r.id<2000||r.id>2999)throw new Error('invalid_message');break;
+    case 'REFRESH_SUPPLEMENTAL': exactKeys(r,keys);break;
+    case 'SET_SUPPLEMENTAL_ENABLED': exactKeys(r,[...keys,'enabled']);if(!bool(r.enabled))throw Error('invalid_message');break;
     case 'SET_ADVANCED': exactKeys(r,[...keys,'enabled']);if(!bool(r.enabled))throw new Error('invalid_message');break;
     case 'SET_LANGUAGE': exactKeys(r,[...keys,'language']);if(!lang(r.language))throw new Error('invalid_message');break;
     default:throw new Error('invalid_message');
