@@ -1,0 +1,32 @@
+{
+  "mode": "audit-only",
+  "sources": [
+    {
+      "id": "ads",
+      "revision": "17ca7b6480fc17617e6db278183bab3b37cf87a6",
+      "flattenedSha256": "fcef93db14925a8f40e48962a773caebe79abb42e735bd4b7f0e1619786a0279",
+      "flattenedBytes": 2237081,
+      "flattenedLines": 85748,
+      "conditionalExcludedLines": 0,
+      "constituentFiles": 27
+    },
+    {
+      "id": "privacy",
+      "revision": "17ca7b6480fc17617e6db278183bab3b37cf87a6",
+      "flattenedSha256": "f0dc36c2108421f64b1f37cdf4c5548a099b167879bf437a82b79944e3bb051b",
+      "flattenedBytes": 1518705,
+      "flattenedLines": 57835,
+      "conditionalExcludedLines": 120,
+      "constituentFiles": 40
+    },
+    {
+      "id": "vn",
+      "revision": "78b05d677273f1ce6ad5be9ddabfe444148bbe0c",
+      "flattenedSha256": "2003a0d06fba2c9a1cc7b5524e5c6cebc57abe85ddec6abbb51ae49a165056d9",
+      "flattenedBytes": 46293,
+      "flattenedLines": 1131,
+      "conditionalExcludedLines": 0,
+      "constituentFiles": 2
+    }
+  ]
+}

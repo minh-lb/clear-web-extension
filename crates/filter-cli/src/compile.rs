@@ -94,6 +94,8 @@ struct Candidate {
 struct Suppress {
     hosts: BTreeSet<String>,
     cosmetics: bool,
+    generic_cosmetics: bool,
+    specific_cosmetics: bool,
 }
 impl Suppress {
     fn network(&self, rule: &Value) -> bool {
@@ -118,6 +120,16 @@ impl Suppress {
             return Ok(());
         }
         if reason.starts_with("cosmetic") {
+            // Plain attribute-selector exceptions cannot equal our admitted compound
+            // class/ID selector identity. Retain the diagnostic, not a broad suppression.
+            if reason == "cosmetic-selector"
+                && let Some((_, selector)) = line.split_once("#@#")
+                && selector.contains('[')
+                && selector.contains(']')
+                && !selector.contains(['\\', ','])
+            {
+                return Ok(());
+            }
             self.cosmetics = true;
             return Ok(());
         }
@@ -130,7 +142,15 @@ impl Suppress {
             .iter()
             .any(|m| matches!(*m, "generichide" | "elemhide" | "specifichide"))
         {
-            self.cosmetics = true;
+            if modifiers.contains(&"elemhide") {
+                self.cosmetics = true;
+            }
+            if modifiers.contains(&"generichide") {
+                self.generic_cosmetics = true;
+            }
+            if modifiers.contains(&"specifichide") {
+                self.specific_cosmetics = true;
+            }
             if modifiers.iter().all(|m| {
                 matches!(*m, "generichide" | "elemhide" | "specifichide")
                     || m.starts_with("domain=")
@@ -317,7 +337,12 @@ pub fn compile(inputs: &[SourceInput]) -> Result<Compilation, String> {
         optional.sort_by_key(|v| v["id"].as_u64());
         let mut css = BTreeMap::new();
         for c in cosmetics {
-            if suppression.cosmetics && c.value["exception"] != true {
+            let generic = c.value["domains"].as_array().is_some_and(Vec::is_empty);
+            if (suppression.cosmetics
+                || (generic && suppression.generic_cosmetics)
+                || (!generic && suppression.specific_cosmetics))
+                && c.value["exception"] != true
+            {
                 report.suppressed += 1;
                 report.diagnostics.push(Diagnostic {
                     line: c.line,

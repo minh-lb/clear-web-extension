@@ -5,7 +5,7 @@ export type Rule=chrome.declarativeNetRequest.Rule;
 type Resource=chrome.declarativeNetRequest.ResourceType;
 type Action=chrome.declarativeNetRequest.RuleActionType;
 export const STATIC_IDS=SOURCE_IDS.map(id=>id+'-core');
-const STATIC_COUNTS:Record<string,number>={'ads-core':2,'privacy-core':1,'vn-core':1};
+const STATIC_COUNTS:Record<string,number>={'ads-core':3,'privacy-core':1,'vn-core':1};
 export type DnrSnapshot={controls:Rule[];enabledRulesets:string[]};
 export interface DnrPort{
  getDynamicRules():Promise<Rule[]>;

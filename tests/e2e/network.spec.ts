@@ -38,13 +38,14 @@ test('TC-NET/STATE: native DNR fixture, source toggle, guard and exact/suffix to
    const web=await context.newPage();
    const nav=(host:string)=>web.goto(`http://${host}:${port}/page`);
    const fetchResource=(host:string)=>web.evaluate(async(url)=>{try{await fetch(url);return true;}catch{return false;}},`http://${host}:${port}/asset.js`);
-   const allowedScript=()=>web.evaluate(url=>new Promise<boolean>(resolve=>{
+   const allowedScript=(name='legitimate.js')=>web.evaluate(url=>new Promise<boolean>(resolve=>{
      const script=document.createElement('script');script.src=url;script.onload=()=>resolve(true);script.onerror=()=>resolve(false);document.head.append(script);
-   }),`http://ads.example.test:${port}/legitimate.js`);
+   }),`http://ads.example.test:${port}/${name}`);
    await nav('example.test');
    expect(await fetchResource('ads.example.test')).toBe(false);
    expect(await fetchResource('notads.example.test')).toBe(true);
    expect(await allowedScript()).toBe(true);
+   expect(await allowedScript('wildcard.js')).toBe(true);
    expect(await fetchResource('tracker.example.test')).toBe(false);
    await mutate(popup,{type:'SET_SOURCE_ENABLED',sourceId:'privacy',enabled:false});
    expect(await fetchResource('tracker.example.test')).toBe(true);
@@ -58,7 +59,7 @@ test('TC-NET/STATE: native DNR fixture, source toggle, guard and exact/suffix to
    await nav('sub.example.test');expect(await fetchResource('ads.example.test')).toBe(false);
    await mutate(popup,{type:'SET_SITE_ALLOWLIST',hostname:'example.test',value:true,includeSubdomains:true});
    await nav('sub.example.test');expect(await fetchResource('ads.example.test')).toBe(true);
-   await nav('notexample.test');expect(await fetchResource('ads.example.test')).toBe(false);
+   await nav('notexample.test');expect(await fetchResource('ads.example.test')).toBe(false);expect(await allowedScript('wildcard.js')).toBe(false);
    await mutate(popup,{type:'SET_SITE_ALLOWLIST',hostname:'example.test',value:false,includeSubdomains:false});
    await nav('example.test');expect(await fetchResource('ads.example.test')).toBe(false);
    await mutate(popup,{type:'SET_GLOBAL_MODE',mode:'paused'});
