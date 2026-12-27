@@ -1,0 +1,115 @@
+name: Release preview
+on:
+  push:
+    tags: ['v*']
+    branches: [main]
+    paths: ['release-approval.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: clear-web-preview-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    # Only release a main commit, never unreviewed branch or pull-request content.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.gate.outputs.version }}
+      commit: ${{ steps.gate.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: gate
+        name: Verify release approval, version and main ancestry
+        run: |
+          git merge-base --is-ancestor HEAD origin/main
+          version=$(PYTHONPATH=scripts python3 -c "from package_release import validate_approval, ROOT; print(validate_approval(ROOT))")
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            test "$GITHUB_REF_NAME" = "v$version"
+          else
+            test "$GITHUB_REF" = refs/heads/main
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.101.0'
+          components: rustfmt,clippy
+      - run: pnpm install --frozen-lockfile
+      - run: python3 scripts/test_package_release.py
+      - run: python3 scripts/test_source_audit.py
+      - run: cargo fmt --all -- --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked
+      - run: pnpm verify
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - name: Fetch and build verified real-list candidate
+        run: |
+          PYTHONPATH=scripts python3 -c "import json,os; from pathlib import Path; from build_local_candidate import fetch_pins, INVENTORY; fetch_pins(json.loads(INVENTORY.read_text()), Path(os.environ['RUNNER_TEMP']) / 'release-upstreams')"
+          for item in "tldts https://github.com/remusao/tldts.git 2dba77d4f3e4c6bfd2cba221c824248e19f1ec60" "publicsuffix https://github.com/publicsuffix/list.git 12c041cdee5e0c1f58bbb79e9b5bb8866d556023"; do
+            read -r name url pin <<< "$item"
+            git init -q "$RUNNER_TEMP/release-upstreams/$name"
+            git -C "$RUNNER_TEMP/release-upstreams/$name" fetch --depth 1 "$url" "$pin"
+            git -C "$RUNNER_TEMP/release-upstreams/$name" checkout --detach FETCH_HEAD
+          done
+          python3 scripts/build_local_candidate.py --upstreams "$RUNNER_TEMP/release-upstreams" --out "$RUNNER_TEMP/release-candidate"
+      - name: Verify actual real rules in Chromium
+        run: CLEARWEB_CANDIDATE_DIR="$RUNNER_TEMP/release-candidate" pnpm exec playwright test --config playwright.candidate.config.ts
+      - name: Package binary, corresponding source and checksums
+        run: python3 scripts/package_release.py --candidate "$RUNNER_TEMP/release-candidate" --upstreams "$RUNNER_TEMP/release-upstreams" --out "$RUNNER_TEMP/release-assets"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: clear-web-release-assets
+          path: ${{ runner.temp }}/release-assets/
+          if-no-files-found: error
+          retention-days: 1
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: clear-web-release-assets
+          path: release-assets
+      - name: Publish immutable preview release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+          COMMIT: ${{ needs.build.outputs.commit }}
+        run: |
+          set -euo pipefail
+          cd release-assets
+          sha256sum -c SHA256SUMS.txt
+          tag="v$VERSION"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists; never replace published assets."
+            exit 1
+          fi
+          # Public repository; verify any existing annotated or lightweight tag resolves to the tested commit.
+          verified_commit() {
+            local refs
+            refs=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$tag" "refs/tags/$tag^{}")
+            printf '%s\n' "$refs" | awk '$2 ~ /\^\{\}$/ {print $1; found=1} END {if (!found && NR == 1) print $1}'
+          }
+          target=$(verified_commit)
+          if [[ -z "$target" ]]; then
+            test "$GITHUB_REF_TYPE" != tag
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$COMMIT" >/dev/null
+            target=$(verified_commit)
+          fi
+          test "$target" = "$COMMIT"
+          # Upload all three assets in a draft, then publish only that specific verified tag.
+          gh release create "$tag" --verify-tag --repo "$GITHUB_REPOSITORY" --draft --prerelease --title "Clear Web $tag Preview" --notes "Extract the Chrome ZIP and Load unpacked the extension folder in chrome://extensions. Not a Chrome Web Store release. Includes pinned real lists; corresponding source ZIP and checksums are attached." clear-web-"$tag"-chrome.zip clear-web-"$tag"-source.zip SHA256SUMS.txt
+          test "$(verified_commit)" = "$COMMIT"
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease

@@ -5,6 +5,7 @@ const file = new URL('../apps/extension/.output/chrome-mv3/manifest.json', impor
 test('TC-BUILD-002 Chrome MV3 foundation uses only approved permissions', () => {
   const m = JSON.parse(readFileSync(file));
   assert.equal(m.manifest_version, 3);
+  assert.equal(m.version, JSON.parse(readFileSync(new URL("../package.json", import.meta.url))).version);
   assert.equal(m.minimum_chrome_version, '121');
   assert.deepEqual(m.permissions.sort(), ['declarativeNetRequest', 'storage']);
   assert.deepEqual(m.host_permissions.sort(), ['http://*/*', 'https://*/*']);
