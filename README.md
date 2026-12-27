@@ -37,3 +37,8 @@ With Git, Python 3.10+, Rust and the Node/pnpm versions above installed, this ve
 GitHub Actions publishes browser evidence, benchmark JSON, and a development ZIP plus SHA256SUMS (not a store package). Extract and load unpacked if evaluating an artifact. The source update is an explicit synthetic GitHub download only after opt-in; it does not send visited URLs, and GitHub may observe IP and request time.
 
 The design specification is [docs/README.md](docs/README.md). Project code licensing and production release are not established by third-party dependency notices.
+
+
+## Automated preview release
+
+GitHub Actions builds the real-list candidate, runs compiler/fixture/native Chromium checks, and publishes the downloadable Chrome ZIP, corresponding-source ZIP and SHA256SUMS as a GitHub prerelease. Bump the version in package.json, then trigger by pushing a matching version tag or manually using the Release preview workflow on main; a new release approval committed to main can bootstrap the first release. The workflow refuses publication without the project license and explicit approval for the exact filter inventory and dependency lock. No existing release is overwritten. Until that gate is approved, use the private local candidate only.
